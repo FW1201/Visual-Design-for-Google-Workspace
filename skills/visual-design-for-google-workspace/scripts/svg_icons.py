@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
-"""Line-icon generator for demolab-gslides.
+"""Line-icon generator for visual-design-for-google-workspace.
 
 Each preset is defined once with simple vector primitives in a 24x24 grid and is
-exported both as a clean `.svg` (for reuse/editing) and as a supersampled,
-transparent `.png` (Google Slides cannot embed SVG directly).
+exported both as a clean `.svg` (for reuse/editing) and as a 4x supersampled,
+box-downsampled, halo-free transparent `.png` (Google Slides / Docs cannot embed
+SVG directly).
 
-Pure Python + Pillow; no cairo/rsvg/Xcode required.
+Pure Python + Pillow; no cairo/rsvg/Xcode/NumPy required.
 
 Examples:
   python3 svg_icons.py list
-  python3 svg_icons.py render --preset prompt --color "#1A73E8" --badge "#E8F0FE" --out icons/ic_prompt
+  python3 svg_icons.py list --aliases
+  python3 svg_icons.py render --preset prompt --color "#1967D2" --badge "#E8F0FE" --out icons/ic_prompt
+  python3 svg_icons.py render --preset terminal --color "#8AB4F8" --badge-bg "#2D3138" --badge-border "#5F6368" --out icons/ic_term_dark
   python3 svg_icons.py batch --manifest icons.json --out-dir icons/
-     manifest: [{"id": "ic_blue_prompt", "preset": "prompt", "color": "#1A73E8",
-                 "badge_bg": "#E8F0FE", "badge_shape": "rounded"}, ...]
+     manifest: [{"id": "ic_blue_prompt", "preset": "prompt", "color": "#1967D2",
+                 "badge_bg": "#E8F0FE", "badge_border": "#AECBFA", "badge_border_width": 1.0,
+                 "badge_shape": "rounded", "size": 256}, ...]
 """
 
 from __future__ import annotations
@@ -72,7 +76,7 @@ PRESETS: dict[str, list[tuple]] = {
     "book": [("poly", [(12, 6), (6, 4), (3, 4), (3, 19), (6, 19), (12, 21), (18, 19), (21, 19), (21, 4), (18, 4)], True),
              ("line", 12, 6, 12, 21)],
     "browser": [("rect", 3, 4, 18, 16, 2), ("line", 3, 9, 21, 9), ("dot", 6, 6.5, 0.8), ("dot", 8.6, 6.5, 0.8)],
-    "globe": [("circle", 12, 12, 9), ("line", 3, 12, 21, 12), ("arc", 12, 12, 9, 0, 0),
+    "globe": [("circle", 12, 12, 9), ("line", 3, 12, 21, 12),
               ("poly", [(12, 3), (8.5, 7.5), (8, 12), (8.5, 16.5), (12, 21)], False),
               ("poly", [(12, 3), (15.5, 7.5), (16, 12), (15.5, 16.5), (12, 21)], False)],
     "interview": [("poly", [(3, 4), (15, 4), (15, 12), (8, 12), (5, 14.5), (5, 12), (3, 12)], True),
@@ -96,13 +100,71 @@ PRESETS: dict[str, list[tuple]] = {
     "target": [("circle", 12, 12, 9), ("circle", 12, 12, 5), ("dot", 12, 12, 1.6)],
     "bulb": [("arc", 12, 10, 6.5, 140, 400), ("line", 9.5, 16, 9.5, 18), ("line", 14.5, 16, 14.5, 18),
              ("line", 9.5, 18, 14.5, 18), ("line", 10.5, 21, 13.5, 21)],
+    # v2.1 production presets (17 new presets -> 52 total)
+    "camera": [("rect", 3, 7, 18, 13, 2), ("poly", [(8, 7), (9.5, 4.5), (14.5, 4.5), (16, 7)], False),
+               ("circle", 12, 13.5, 3.5), ("dot", 17.5, 10, 0.9)],
+    "swarm": [("circle", 12, 12, 2.5), ("circle", 5, 6, 2), ("circle", 19, 6, 2),
+              ("circle", 5, 18, 2), ("circle", 19, 18, 2),
+              ("line", 10.1, 10.4, 6.5, 7.3), ("line", 13.9, 10.4, 17.5, 7.3),
+              ("line", 10.1, 13.6, 6.5, 16.7), ("line", 13.9, 13.6, 17.5, 16.7)],
+    "terminal": [("rect", 3, 4, 18, 16, 2), ("poly", [(7, 9.5), (10.5, 12.5), (7, 15.5)], False),
+                 ("line", 12.5, 15.5, 17, 15.5)],
+    "question": [("circle", 12, 12, 9), ("arc", 12, 9.5, 2.5, 195, 390),
+                 ("poly", [(14.16, 10.75), (12, 12.4), (12, 13.8)], False), ("dot", 12, 16.8, 1.0)],
+    "chart": [("line", 3.5, 20, 20.5, 20), ("rect", 5.5, 13, 3.2, 7, 0.6),
+              ("rect", 10.4, 7.5, 3.2, 12.5, 0.6), ("rect", 15.3, 10.5, 3.2, 9.5, 0.6)],
+    "calendar": [("rect", 3.5, 5.5, 17, 15.5, 2), ("line", 3.5, 10.5, 20.5, 10.5),
+                 ("line", 8, 3, 8, 7), ("line", 16, 3, 16, 7),
+                 ("dot", 8, 14, 1.0), ("dot", 12, 14, 1.0), ("dot", 16, 14, 1.0),
+                 ("dot", 8, 17.5, 1.0), ("dot", 12, 17.5, 1.0)],
+    "clock": [("circle", 12, 12, 9), ("poly", [(12, 7), (12, 12), (16, 14)], False)],
+    "mail": [("rect", 3, 5.5, 18, 13, 2), ("poly", [(3.8, 6.5), (12, 13), (20.2, 6.5)], False)],
+    "warning": [("poly", [(12, 3.5), (21, 19.5), (3, 19.5)], True),
+                ("line", 12, 9.5, 12, 14), ("dot", 12, 17, 1.0)],
+    "info": [("circle", 12, 12, 9), ("dot", 12, 8, 1.1), ("line", 12, 11, 12, 16.5)],
+    "table": [("rect", 3, 4.5, 18, 15, 1.5), ("line", 3, 9.5, 21, 9.5), ("line", 3, 14.5, 21, 14.5),
+              ("line", 9, 9.5, 9, 19.5), ("line", 15, 9.5, 15, 19.5)],
+    "pencil": [("poly", [(15.5, 4), (20, 8.5), (8.5, 20), (4, 20), (4, 15.5)], True),
+               ("line", 13, 6.5, 17.5, 11)],
+    "folder": [("poly", [(3, 6), (9.5, 6), (11.5, 8.5), (21, 8.5), (21, 19), (3, 19)], True)],
+    "upload": [("poly", [(4, 15), (4, 19.5), (20, 19.5), (20, 15)], False),
+               ("line", 12, 15, 12, 4.5), ("poly", [(7.5, 9), (12, 4.5), (16.5, 9)], False)],
+    "download": [("poly", [(4, 15), (4, 19.5), (20, 19.5), (20, 15)], False),
+                 ("line", 12, 4.5, 12, 15), ("poly", [(7.5, 10.5), (12, 15), (16.5, 10.5)], False)],
+    "link": [("arc", 7.5, 12, 4, 90, 270), ("line", 7.5, 8, 10.5, 8), ("line", 7.5, 16, 10.5, 16),
+             ("arc", 16.5, 12, 4, 270, 450), ("line", 13.5, 8, 16.5, 8), ("line", 13.5, 16, 16.5, 16),
+             ("line", 8.5, 12, 15.5, 12)],
+    "settings": [("circle", 12, 12, 3.0), ("circle", 12, 12, 6.6),
+                 ("line", 18.8, 12, 21.6, 12), ("line", 16.8, 16.8, 18.8, 18.8),
+                 ("line", 12, 18.8, 12, 21.6), ("line", 7.2, 16.8, 5.2, 18.8),
+                 ("line", 5.2, 12, 2.4, 12), ("line", 7.2, 7.2, 5.2, 5.2),
+                 ("line", 12, 5.2, 12, 2.4), ("line", 16.8, 7.2, 18.8, 5.2)],
+}
+
+ALIASES: dict[str, str] = {
+    "sheets": "sheet",
+    "video": "film",
+    "qrcode": "qr",
+    "lightbulb": "bulb",
+    "docs": "doc",
+    "gear": "harness",
 }
 
 
+def resolve_preset(name: str) -> str:
+    key = name.strip().lower()
+    key = ALIASES.get(key, key)
+    if key not in PRESETS:
+        raise SystemExit(f"unknown preset '{name}'. Run `list --aliases` to see presets and aliases.")
+    return key
+
+
 def _hex(c: str) -> tuple[int, int, int]:
-    s = c.lstrip("#")
+    s = c.strip().lstrip("#")
     if len(s) == 3:
         s = "".join(ch * 2 for ch in s)
+    if len(s) != 6:
+        raise ValueError(f"Invalid hex color: {c}")
     return int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16)
 
 
@@ -123,15 +185,35 @@ def _earc_points(cx, cy, rx, ry, a0, a1, steps=48):
 
 
 # ---------------------------------------------------------------- SVG output
-def to_svg(preset: str, color: str, badge_bg: str | None, badge_shape: str, stroke: float) -> str:
-    prims = PRESETS[preset]
+def to_svg(
+    preset: str,
+    color: str,
+    badge_bg: str | None,
+    badge_shape: str,
+    stroke: float,
+    size: int = 256,
+    badge_border: str | None = None,
+    badge_border_width: float = 1.0,
+) -> str:
+    canonical = resolve_preset(preset)
+    prims = PRESETS[canonical]
     inner_scale, inner_off = (0.52, 5.76) if badge_bg else (1.0, 0.0)
-    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 24 24" fill="none">']
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none">']
     if badge_bg:
+        use_border = bool(badge_border and float(badge_border_width) > 0)
+        bw = float(badge_border_width) if use_border else 0.0
+        border_attr = f' stroke="{badge_border}" stroke-width="{bw:g}"' if use_border else ""
         if badge_shape == "circle":
-            parts.append(f'  <circle cx="12" cy="12" r="11.5" fill="{badge_bg}"/>')
+            r = 11.5 - (bw / 2.0)
+            parts.append(f'  <circle cx="12" cy="12" r="{r:.3g}" fill="{badge_bg}"{border_attr}/>')
         else:
-            parts.append(f'  <rect x="0.5" y="0.5" width="23" height="23" rx="5.5" fill="{badge_bg}"/>')
+            inset = 0.5 + (bw / 2.0)
+            side = 24.0 - 2.0 * inset
+            rx = max(1.0, 5.5 - (bw / 2.0))
+            parts.append(
+                f'  <rect x="{inset:.3g}" y="{inset:.3g}" width="{side:.3g}" height="{side:.3g}" '
+                f'rx="{rx:.3g}" fill="{badge_bg}"{border_attr}/>'
+            )
     parts.append(f'  <g transform="translate({inner_off:.3f} {inner_off:.3f}) scale({inner_scale:.4f})" '
                  f'stroke="{color}" stroke-width="{stroke}" stroke-linecap="round" stroke-linejoin="round">')
     for p in prims:
@@ -159,18 +241,40 @@ def to_svg(preset: str, color: str, badge_bg: str | None, badge_shape: str, stro
 
 
 # ---------------------------------------------------------------- PNG output
-def to_png(preset: str, color: str, badge_bg: str | None, badge_shape: str, stroke: float, size: int) -> Image.Image:
+def to_png(
+    preset: str,
+    color: str,
+    badge_bg: str | None,
+    badge_shape: str,
+    stroke: float,
+    size: int,
+    badge_border: str | None = None,
+    badge_border_width: float = 1.0,
+) -> Image.Image:
+    canonical = resolve_preset(preset)
     ss = 4
     S = size * ss
-    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    use_border = bool(badge_bg and badge_border and float(badge_border_width) > 0)
+    # Match transparent background RGB to outer edge color (border > badge > stroke) to prevent straight-alpha dark halo
+    if use_border:
+        edge_rgb = _hex(badge_border)
+    elif badge_bg:
+        edge_rgb = _hex(badge_bg)
+    else:
+        edge_rgb = _hex(color)
+
+    img = Image.new("RGBA", (S, S), edge_rgb + (0,))
     d = ImageDraw.Draw(img)
     unit = S / 24.0
     if badge_bg:
         bg = _hex(badge_bg) + (255,)
+        outline = _hex(badge_border) + (255,) if use_border else None
+        outline_w = max(1, int(round(float(badge_border_width) * unit))) if use_border else 0
+        box = [0.5 * unit, 0.5 * unit, 23.5 * unit, 23.5 * unit]
         if badge_shape == "circle":
-            d.ellipse([0.5 * unit, 0.5 * unit, 23.5 * unit, 23.5 * unit], fill=bg)
+            d.ellipse(box, fill=bg, outline=outline, width=outline_w)
         else:
-            d.rounded_rectangle([0.5 * unit, 0.5 * unit, 23.5 * unit, 23.5 * unit], radius=5.5 * unit, fill=bg)
+            d.rounded_rectangle(box, radius=5.5 * unit, fill=bg, outline=outline, width=outline_w)
         sc, off = 0.52, 5.76
     else:
         sc, off = 1.0, 0.0
@@ -193,7 +297,7 @@ def to_png(preset: str, color: str, badge_bg: str | None, badge_shape: str, stro
         for pt in q:
             cap(pt)
 
-    for p in PRESETS[preset]:
+    for p in PRESETS[canonical]:
         k = p[0]
         if k == "line":
             path([(p[1], p[2]), (p[3], p[4])], False)
@@ -202,7 +306,8 @@ def to_png(preset: str, color: str, badge_bg: str | None, badge_shape: str, stro
         elif k == "circle":
             path(_arc_points(p[1], p[2], p[3], 0, 360, 96), False)
         elif k == "dot":
-            c = P(p[1], p[2]); r = p[3] * sc * unit
+            c = P(p[1], p[2])
+            r = p[3] * sc * unit
             d.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], fill=col)
         elif k == "rect":
             x, y, ww, hh, rx = p[1:]
@@ -216,45 +321,94 @@ def to_png(preset: str, color: str, badge_bg: str | None, badge_shape: str, stro
             path(_arc_points(*p[1:], steps=96), False)
         elif k == "earc":
             path(_earc_points(*p[1:], steps=96), False)
-    return img.resize((size, size), Image.Resampling.LANCZOS)
+
+    # Exact 4x4 BOX downsample avoids Lanczos negative-lobe ringing on crisp vector edges
+    out = img.resize((size, size), Image.Resampling.BOX)
+    # Pillow premultiplies/zeros RGB where alpha==0 during resize; restore edge_rgb to eliminate dark halo on scaling
+    _, _, _, alpha_ch = out.split()
+    zero_mask = alpha_ch.point(lambda v: 255 if v == 0 else 0)
+    bg_clean = Image.new("RGBA", (size, size), edge_rgb + (0,))
+    out.paste(bg_clean, (0, 0), zero_mask)
+    return out
 
 
-def render(preset, color, badge_bg, badge_shape, out_base: Path, stroke=2.1, size=256):
-    if preset not in PRESETS:
-        raise SystemExit(f"unknown preset '{preset}'. Run `list` to see presets.")
+def render(
+    preset: str,
+    color: str,
+    badge_bg: str | None,
+    badge_shape: str,
+    out_base: Path,
+    stroke: float = 2.1,
+    size: int = 256,
+    badge_border: str | None = None,
+    badge_border_width: float = 1.0,
+) -> Path:
+    canonical = resolve_preset(preset)
     out_base.parent.mkdir(parents=True, exist_ok=True)
-    out_base.with_suffix(".svg").write_text(to_svg(preset, color, badge_bg, badge_shape, stroke), encoding="utf-8")
-    to_png(preset, color, badge_bg, badge_shape, stroke, size).save(out_base.with_suffix(".png"), optimize=True)
+    out_base.with_suffix(".svg").write_text(
+        to_svg(canonical, color, badge_bg, badge_shape, stroke, size=size,
+               badge_border=badge_border, badge_border_width=badge_border_width),
+        encoding="utf-8",
+    )
+    to_png(canonical, color, badge_bg, badge_shape, stroke, size,
+           badge_border=badge_border, badge_border_width=badge_border_width).save(
+        out_base.with_suffix(".png"), optimize=True
+    )
     return out_base.with_suffix(".png")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("list")
-    r = sub.add_parser("render")
+
+    l_cmd = sub.add_parser("list", help="List available icon presets.")
+    l_cmd.add_argument("--aliases", action="store_true", help="Also print preset aliases.")
+
+    r = sub.add_parser("render", help="Render a single preset to .svg and .png.")
     r.add_argument("--preset", required=True)
-    r.add_argument("--color", default="#1A73E8")
-    r.add_argument("--badge", default=None, help="badge background hex, omit for bare icon")
+    r.add_argument("--color", default="#1967D2")
+    r.add_argument("--badge", "--badge-bg", dest="badge", default=None, help="badge background hex, omit for bare icon")
+    r.add_argument("--badge-border", default=None, help="optional badge border hex (useful for dark-mode icons)")
+    r.add_argument("--badge-border-width", type=float, default=1.0, help="badge border width in 24px grid units (default: 1.0)")
     r.add_argument("--badge-shape", choices=["rounded", "circle"], default="rounded")
     r.add_argument("--stroke", type=float, default=2.1)
     r.add_argument("--size", type=int, default=256)
     r.add_argument("--out", required=True, help="output path without extension")
-    b = sub.add_parser("batch")
+
+    b = sub.add_parser("batch", help="Render a batch of icons from a JSON manifest.")
     b.add_argument("--manifest", required=True)
     b.add_argument("--out-dir", required=True)
     b.add_argument("--size", type=int, default=256)
     a = ap.parse_args()
 
-    if a.cmd == "list":
-        print("\n".join(sorted(PRESETS)))
-    elif a.cmd == "render":
-        print(render(a.preset, a.color, a.badge, a.badge_shape, Path(a.out), a.stroke, a.size))
-    else:
-        items = json.loads(Path(a.manifest).read_text(encoding="utf-8"))
-        for it in items:
-            print(render(it["preset"], it.get("color", "#1A73E8"), it.get("badge_bg"), it.get("badge_shape", "rounded"),
-                         Path(a.out_dir) / it["id"], it.get("stroke", 2.1), a.size))
+    try:
+        if a.cmd == "list":
+            print("\n".join(sorted(PRESETS)))
+            if a.aliases:
+                print("\n# Aliases")
+                for alias, target in sorted(ALIASES.items()):
+                    print(f"{alias} -> {target}")
+        elif a.cmd == "render":
+            print(render(a.preset, a.color, a.badge, a.badge_shape, Path(a.out), a.stroke, a.size,
+                         badge_border=a.badge_border, badge_border_width=a.badge_border_width))
+        else:
+            items = json.loads(Path(a.manifest).read_text(encoding="utf-8"))
+            for it in items:
+                badge_bg = it.get("badge_bg") if "badge_bg" in it else it.get("badge")
+                item_size = int(it.get("size", a.size))
+                print(render(
+                    it["preset"],
+                    it.get("color", "#1967D2"),
+                    badge_bg,
+                    it.get("badge_shape", "rounded"),
+                    Path(a.out_dir) / it["id"],
+                    float(it.get("stroke", 2.1)),
+                    item_size,
+                    badge_border=it.get("badge_border"),
+                    badge_border_width=float(it.get("badge_border_width", 1.0)),
+                ))
+    except ValueError as exc:
+        raise SystemExit(f"Error: {exc}") from exc
     return 0
 
 
