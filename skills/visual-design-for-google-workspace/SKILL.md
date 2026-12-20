@@ -87,8 +87,8 @@ python3 -c "import PIL, numpy; print('OK PIL/NumPy')" && command -v gslides gdoc
 - **Sheets**：分頁架構（`Dashboard` ＋ `Data` ＋ `Calc`）、均勻微網格 KPI 卡片指標、跨分頁原生圖表種類與配色、條件格式雙色規則、資料驗證與欄位對齊表。
 
 ### 階段 3｜視覺資產產出（Nano Banana ＋ 本機去背 ＋ SVG 圖示）
-所有暫存資產統一存於 `/tmp/workspace_visual_assets/`：
-1. 呼叫 `image-generator`（或 `generate_image`）先產出主視覺（封面底圖／文件 Banner）並以 `read_file` 驗收，再鎖定風格生成其餘去背前景。
+所有中繼處理資產統一存於 `/tmp/workspace_visual_assets/`：
+1. 呼叫 `image-generator`（或 `generate_image`）先產出主視覺（封面底圖／文件 Banner）並以 `read_file` 驗收，再鎖定風格生成其餘去背前景。**注意**：`image-generator` 預設將成品存於目前對話的 Artifact 目錄，後續去背與置入請直接讀取它回傳的實際絕對路徑。
 2. 本機去背並檢查透明比例與邊緣：
    ```bash
    python3 <skill_dir>/scripts/cutout_png.py remove-bg \
@@ -109,7 +109,7 @@ python3 -c "import PIL, numpy; print('OK PIL/NumPy')" && command -v gslides gdoc
 - **Sheets（`gsheets`）**：先 `get-settings` 確認語系 → 建立 `Dashboard`/`Data`/`Calc` → `Data` 寫入資料＋`data-validation`＋凍結表頭 → `Calc` 寫入動態公式 → `raw-batch` 隱藏格線、建立等寬微網格 KPI 卡片、跨分頁 `addChart`／`pieChart`（`startRowIndex: 1` 排除表頭）與雙色 `addConditionalFormatRule` → 執行 `read-all --json` 全分頁公式零錯誤稽核。
 
 ### 階段 5｜全頁視覺 QA、Anti-Slop 稽核與標準化交付連結
-匯出全頁 PDF 轉 PNG（無 `pdftoppm` 時改用原生單頁 PNG／縮圖 Fallback；若 `readonly export` 偶遇 Drive API 暫時性 `403 rateLimitExceeded`，等待 15–30 秒重試一次即可），以 `read_file` **逐頁目視檢查下列完整 QA 清單**，發現瑕疵集中修正後再覆驗：
+匯出全頁 PDF 轉 PNG（無 `pdftoppm` 時改用原生單頁 PNG／縮圖 Fallback；若 `readonly export` 或 `insert-image-from-file` 偶遇共用 GCP 專案的 Drive API 暫時性 `403 rateLimitExceeded`，等待 15–30 秒重試或以 `--project` 切換自訂 GCP 專案配額即可），以 `read_file` **逐頁目視檢查下列完整 QA 清單**，發現瑕疵集中修正後再覆驗：
 
 - [ ] **字體與對比度**：全檔 `<= 2` 套字體；所有淺底／淡底／深底文字達 WCAG 2.1 AA（`>= 4.5:1`），未誤將亮色圖形強調色當淺底正文。
 - [ ] **排版與 CJK 折行**：無文字溢出卡片底邊（Slides 卡片底留白 `>= 12 pt`）、無醜陋孤字折行、Docs 分頁版無頁尾孤行標題、無 `01 / 05` 裝飾標籤與巢狀卡片框。
