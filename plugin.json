@@ -1,8 +1,8 @@
 {
   "name": "visual-design-for-google-workspace",
   "displayName": "Visual Design for Google Workspace",
-  "version": "2.1.0",
-  "description": "體系級 Google Workspace 視覺設計與排版插件（v2.1），整合 Gemini DemoLab 去樣板美學、WCAG 2.1 AA 三層色票驗證、Nano Banana 底圖與零黑邊本機去背、52 款純向量 SVG 線性圖示與流程圖，涵蓋 Google Slides 精裝簡報、Google Docs 出版級文件美編與 Google Sheets 微網格數據儀表板。",
+  "version": "2.2.0",
+  "description": "體系級 Google Workspace 視覺設計與排版插件（v2.2，經獨立 Session 端到端實機驗證），整合 Gemini DemoLab 去樣板美學、WCAG 2.1 AA 三層色票驗證、Nano Banana 底圖與零黑邊本機去背、52 款純向量 SVG 線性圖示與流程圖，涵蓋 Google Slides 精裝簡報、Google Docs 出版級文件美編與 Google Sheets 微網格數據儀表板。",
   "author": {
     "name": "FW1201",
     "url": "https://github.com/FW1201"

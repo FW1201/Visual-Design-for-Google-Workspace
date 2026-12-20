@@ -192,15 +192,22 @@
 
 ## 5. 批次寫入防呆、公式零錯誤稽核與全分頁視覺 QA
 
-1. **批次寫入欄位名稱**：`gsheets mutate batch` 的 JSON 陣列欄位必須是 **`"data"`**（二維陣列 `[[...]]`），不可寫成 `"values"`（嚴格解碼器會報錯拒收）。
+1. **建檔與批次寫入防呆**：
+   - `gsheets mutate create` 僅接受 `--title`，新增或更名分頁請於後續 `raw-batch`（`updateSheetProperties`＋`addSheet`）一次完成。
+   - `gsheets mutate batch` 的每筆物件皆須同時包含 **`"op": "write"`**（或 `"append"`/`"clear"`）與 **`"data"`**（二維陣列 `[[...]]`，不可寫成 `"values"`）：
+     ```json
+     [
+       {"op": "write", "range": "Data!A1", "data": [["編號", "班級", "完成率"], ["G01", "八年甲班", 0.92]]}
+     ]
+     ```
 2. **程式化全分頁公式零錯誤稽核（Mandatory）**：
-   寫完所有公式後，讀取全分頁計算結果，檢查是否含任何 `#REF!`、`#DIV/0!`、`#VALUE!`、`#NAME?`、`#N/A`、`#ERROR!`、`#NUM!`：
+   > **注意**：`gsheets readonly read-all --json` 會在各分頁 JSON 區塊前插入純文字分隔標題（`--- Dashboard ---`），**不可直接丟給 `json.load()`**，請改用以下分段解析腳本逐分頁檢查 `#REF!`、`#DIV/0!`、`#VALUE!`、`#NAME?`、`#N/A`、`#ERROR!`、`#NUM!`：
    ```bash
-   gsheets readonly read-all SPREADSHEET_ID --json > /tmp/workspace_visual_assets/sheets_audit.json
+   gsheets readonly read-all SPREADSHEET_ID --json > /tmp/workspace_visual_assets/sheets_audit.txt
    python3 -c '
-   import json, sys
-   data = json.load(open("/tmp/workspace_visual_assets/sheets_audit.json"))
-   errs = ("#REF!", "#DIV/0!", "#VALUE!", "#NAME?", "#N/A", "#ERROR!", "#NUM!")
+   import json, re, sys
+   raw = open("/tmp/workspace_visual_assets/sheets_audit.txt", encoding="utf-8").read()
+   errs = {"#REF!", "#DIV/0!", "#VALUE!", "#NAME?", "#N/A", "#ERROR!", "#NUM!"}
    hits = []
    def walk(obj, path=""):
        if isinstance(obj, dict):
@@ -209,7 +216,13 @@
            for i, v in enumerate(obj): walk(v, f"{path}[{i}]")
        elif isinstance(obj, str) and obj.strip() in errs:
            hits.append((path, obj))
-   walk(data)
+   parts = re.split(r"(?m)^---\s*(.+?)\s*---\s*$", raw)
+   if len(parts) == 1:
+       walk(json.loads(raw), "sheet")
+   else:
+       for i in range(1, len(parts), 2):
+           tab, body = parts[i], parts[i + 1].strip()
+           if body: walk(json.loads(body), tab)
    print("FORMULA ERRORS:", hits)
    sys.exit(1 if hits else 0)
    '

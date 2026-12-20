@@ -79,7 +79,13 @@ python3 <skill_dir>/scripts/cutout_png.py contrast --fg "#1967D2" --bg "#E8F0FE"
 4. **純向量 SVG 線性圖示統一管線（`svg_icons.py`）**：
    - 內建 **52 款**教學、工程與商務線性圖示 preset（含 `camera`、`swarm`、`terminal`、`question`、`chart`、`calendar`、`clock`、`mail`、`warning`、`info`、`table`、`pencil`、`folder`、`upload`、`download`、`link`、`settings` 等）＋ **6 組常用別名**（`sheets→sheet`、`video→film`、`qrcode→qr`、`lightbulb→bulb`、`docs→doc`、`gear→harness`）。
    - 採 4× 超採樣＋`BOX` 下採樣與邊緣色透明底，**徹底消除 Lanczos 振鈴與深色光暈**；深色頁面請加上 `--badge-border "#5F6368" --badge-border-width 1.0` 維持徽章辨識度。
-   - 批次 manifest 同時相容 `"badge_bg"` 與 `"badge"`、支援逐項 `"size"`、`"badge_border"`、`"badge_border_width"`。
+   - **單張產出指令（`render` 子命令）**：
+     ```bash
+     python3 <skill_dir>/scripts/svg_icons.py render \
+       --preset swarm --color "#8AB4F8" --badge-bg "#2D3138" \
+       --badge-border "#5F6368" --badge-border-width 1.0 --size 256 --out /tmp/workspace_visual_assets/icon_swarm
+     ```
+   - 批次 manifest（`batch` 子命令）同時相容 `"badge_bg"` 與 `"badge"`、支援逐項 `"size"`、`"badge_border"`、`"badge_border_width"`。
 
 ---
 

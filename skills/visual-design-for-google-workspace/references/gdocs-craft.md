@@ -88,7 +88,8 @@ Google Docs 原生不支援精美左線 Callout。先用 `insert-table` 建立 1
 ```
 
 ### 元件 C｜雙向置中與斑馬紋數據表格
-1. **新建表格首選 `insert-table` 一次定型**：直接帶入 `table_header_bg_color`、`table_header_text_color`、`table_header_bold: true`、`table_cell_colors`（斑馬紋 `#FFFFFF`／`#F8F9FA`）、`table_cell_alignments`（預設 `"CENTER"`，僅長段敘述欄改 `"START"`）、`table_col_widths`（總和約 `468 pt` 供 A4 分頁版）與 `table_border_color: "#DADCE0"`, `table_border_width: 0.5`。
+1. **新建表格首選 `insert-table` 一次定型（必帶 `--auto-fit-tables=false`）**：直接帶入 `table_header_bg_color`、`table_header_text_color`、`table_header_bold: true`、`table_cell_colors`（**二維陣列 `[][]string`**，斑馬紋 `#FFFFFF`／`#F8F9FA`）、`table_cell_alignments`（**二維陣列 `[][]string`**，預設 `"CENTER"`，僅長段敘述欄改 `"START"`；不可傳一維陣列否則會報型別錯誤）、`table_col_widths`（總和約 `468 pt` 供 A4 分頁版）與 `table_border_color: "#DADCE0"`, `table_border_width: 0.5`。
+   > **`heading` 型別提醒**：在 `mutate batch` 中，`{"op": "heading", "level": "1", ...}` 的 `"level"` **必須是字串**（`"1"`–`"6"`，不可填數字 `1`）；且 `"title"` 會被回退為 `HEADING_1`，主標題若需真正的 `TITLE` 樣式，請以 `raw` `updateParagraphStyle` 設定 `"namedStyleType": "TITLE"`。
 2. **`style-table` 兩大防呆陷阱**（調整既有表格時必看）：
    - `style-table` **只能設定儲存格背景色（`bg_color`）**，無法改文字顏色、粗體或對齊。
    - **`row_span`（`--row-span`）預設為 `0`（代表「從該列一路塗到表格最後一列」）**！為表頭列或單一斑馬紋列上色時，**永遠必須明確傳入 `"row_span": 1`**（或 `--row-span 1`），否則整張表都會被塗成表頭色！

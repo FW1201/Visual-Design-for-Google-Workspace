@@ -109,7 +109,7 @@ python3 -c "import PIL, numpy; print('OK PIL/NumPy')" && command -v gslides gdoc
 - **Sheets（`gsheets`）**：先 `get-settings` 確認語系 → 建立 `Dashboard`/`Data`/`Calc` → `Data` 寫入資料＋`data-validation`＋凍結表頭 → `Calc` 寫入動態公式 → `raw-batch` 隱藏格線、建立等寬微網格 KPI 卡片、跨分頁 `addChart`／`pieChart`（`startRowIndex: 1` 排除表頭）與雙色 `addConditionalFormatRule` → 執行 `read-all --json` 全分頁公式零錯誤稽核。
 
 ### 階段 5｜全頁視覺 QA、Anti-Slop 稽核與標準化交付連結
-匯出全頁 PDF 轉 PNG（無 `pdftoppm` 時改用原生單頁 PNG／縮圖 Fallback），以 `read_file` **逐頁目視檢查下列完整 QA 清單**，發現瑕疵集中修正後再覆驗：
+匯出全頁 PDF 轉 PNG（無 `pdftoppm` 時改用原生單頁 PNG／縮圖 Fallback；若 `readonly export` 偶遇 Drive API 暫時性 `403 rateLimitExceeded`，等待 15–30 秒重試一次即可），以 `read_file` **逐頁目視檢查下列完整 QA 清單**，發現瑕疵集中修正後再覆驗：
 
 - [ ] **字體與對比度**：全檔 `<= 2` 套字體；所有淺底／淡底／深底文字達 WCAG 2.1 AA（`>= 4.5:1`），未誤將亮色圖形強調色當淺底正文。
 - [ ] **排版與 CJK 折行**：無文字溢出卡片底邊（Slides 卡片底留白 `>= 12 pt`）、無醜陋孤字折行、Docs 分頁版無頁尾孤行標題、無 `01 / 05` 裝飾標籤與巢狀卡片框。
