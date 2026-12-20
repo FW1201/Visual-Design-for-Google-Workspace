@@ -71,6 +71,7 @@ max_cjk_per_line ≈ floor((col_width_pt - 16) / (font_size_pt * 1.05))
      }
      ```
      > **提示**：`updateTableColumnProperties` 也可直接寫在 `gslides mutate batch` 陣列內（搭配 `"op": "updateTableColumnProperties"` 與 placeholder `"TABLE_1"`），單次批次完成建表與調欄寬。
+     > **表格操作鍵名與底色防呆**：建立文字框 op 為 **`add-textbox`**；`add-table` 不吃 `"data"`，須用 **`set-table-cell`**（鍵名為 **`"table"`**，非 `"element"`）寫入文字與儲存格底色（`background_color`）。**切勿在 `style-table-cell` 傳入 `background_color`**——它會塗成「文字螢光底色」而非整個儲存格填色！補改既有表格底色時，請於 `raw-batch` 使用 `updateTableCellProperties` 的 `tableCellBackgroundFill`。
 5. **左文右圖去背舞台頁**：右側 `#F1F3F4` 舞台色塊（`x: 416, y: 0, w: 304, h: 405`），左側 `40–400 pt` 放 4 項單行重點（搭圓點或 SVG 小圖示），右側舞台置中放 3D 去背 PNG 或實機截圖。
 6. **深炭黑轉場／結尾頁**：`#202124` 質感底圖（僅右下角微光幾何）＋ 右上角純透明 Logo ＋ 三欄無外框焦點區（頂部 `4 pt` 實心色條、深底專用文字色 `#8AB4F8`／`#81C995`／`#FDD663`、SVG 圖示加 `--badge-border`）。
 
