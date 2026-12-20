@@ -1,14 +1,16 @@
 # Visual Design for Google Workspace
 
-> 結合 **Gemini DemoLab 去樣板美學**、**WCAG 2.1 AA 三層色票體系**、**Nano Banana 視覺元件嵌入與零黑邊本機去背**、**52 款純向量 SVG 線性圖示與抽象流程視覺化**，專為 **Google Slides、Google Docs、Google Sheets** 打造的體系級 AI Agent 視覺設計與排版插件（`v2.1.0`）。
+> 深度整合 **Gemini DemoLab 一級來源調查蒸餾與去樣板美學**、**WCAG 2.1 AA 三層色票與像素級 Copy Pocket 對比檢測**、**Nano Banana 視線導向生圖與零黑邊本機去背**、**52 款純向量 SVG 線性圖示與抽象流程視覺化**，專為 **Google Slides、Google Docs、Google Sheets** 打造的體系級 AI Agent 視覺設計與內容轉譯插件（`v2.3.0`）。
 
 ---
 
 ## 核心特色
 
-- **跨三端統一視覺設計系統與 WCAG 2.1 AA 驗證**：Slides、Docs、Sheets 共享同一套三層色票 Token（圖形強調色 `>= 3:1`、淺底與淡底文字強調色 `>= 4.5:1`、深色畫布專用文字強調色 `>= 4.5:1`），並內建 `cutout_png.py contrast` 程式化驗算自訂品牌色。
-- **強制人工確認閘門（Outline / Blueprint First）＋ 安全治理**：動工前先盤點使用者既有素材與協作留言／公式保護，產出涵蓋文字、空間構圖與素材配置的設計藍圖；確認無誤後，簡報先做 **5 頁代表性樣張定調**，滿意後再擴充為完整簡報。
-- **Nano Banana 底圖與零黑邊去背嵌入（免設 `GEMINI_API_KEY`）**：支援內建 `image-generator`（Antigravity）或 `generate_image` 先生成主視覺底圖／文件 Banner 鎖定跨頁風格；前景立體元件搭配「色度去背防撞矩陣（`#FF00FF` / `#00FF00` / `#FFFFFF`）」與本機 `cutout_png.py`，具備透明圖防呆、限域溢色抑制（不傷內部品牌色）與邊緣 RGB 擴散防黑邊。
+- **一級來源平行調查與三載體內容蒸餾漏斗（`v2.3` 新增）**：汲取 `demolab/deep-research` 精髓，複雜主題自動拆解無重疊子題平行查證一級來源（精確數據、日期、URL）並誠實揭露「待確認／資料限制」；再將同一份證據差異化蒸餾為 Slides（效益標題＋單行證據＋`set-notes` 完整引用）、Docs（首屏 2 句話高階摘要 Callout＋結構化證據表）與 Sheets（`Data` 溯源欄 → `Calc` 公式 → `Dashboard` 首屏指標），徹底告別文字牆與空泛 AI 贅詞。
+- **開屏格式適配與跨頁反單調空間節奏（`v2.3` 強化）**：導入 *Hero When Earned, Immediate Workspace When Utility* 原則——Slides 封面支援 Z-Sandwich 夾層標題與貼邊出血景深且跨頁版型絕不單調重複；Docs 區分敘事出版型（`4:1` Banner）與高頻工具型（省去大圖直入速查表）；Sheets 首屏永遠維持緊湊標題與即時決策 KPI。
+- **跨三端統一視覺設計系統與雙層 WCAG 2.1 AA 驗證**：Slides、Docs、Sheets 共享三層色票 Token，內建 `cutout_png.py contrast`（純色碼驗算）與 **`cutout_png.py check-region`（生成底圖文字框像素級對比、2×3 子格、底部 30% 最後一行地平線防撞與背景平靜度檢測）**。
+- **強制人工確認閘門（Outline / Blueprint First）＋ 安全治理**：動工前先盤點使用者既有素材與協作留言／公式保護，產出涵蓋蒸餾文案、空間構圖與素材配置的設計藍圖；確認無誤後，簡報先做 **5 頁代表性樣張定調**，滿意後再擴充為完整簡報。
+- **Nano Banana 視線導向生圖與零黑邊去背嵌入（免設 `GEMINI_API_KEY`）**：內建 6 大媒材導向 Style Anchor 原型與 2–3 句視線導向生圖法，前景與底圖鎖定相同相機仰角與光源（消除浮空貼紙感）；搭配色度防撞矩陣與本機 `cutout_png.py remove-bg`（支援透明圖防呆、限域除溢色、3px RGB 邊緣擴散與 **`--flip-x` 水平鏡像對位**）。
 - **52 款純 Python 向量 SVG 圖示庫＋抽象流程視覺化**：內建 `svg_icons.py`（**52 款**教學、工程與商務線性圖示 preset ＋ **6 組常用別名**，零額外系統相依，採 4× 超採樣 `BOX` 下採樣零黑邊光暈，並支援深色模式 `--badge-border`）。
 - **三端深度防呆工藝**：涵蓋 Slides CJK 表格欄寬／卡片高度預算與 `raw-batch` 雙向置中、Docs `mutate batch` 出版級排版（`raw` 1×1 Callout、標題防孤行、中文 `135–145` 行距）、Sheets 均勻微網格 KPI 卡片、跨分頁 `raw-batch` 原生圖表／圓餅圖與全分頁公式零錯誤稽核。
 - **全頁 PDF / PNG 視覺 QA 閉環**：三端皆透過原生 CLI 匯出全頁 PDF／PNG（無 `pdftoppm` 時自動切換單頁 PNG／縮圖 Fallback）並逐頁目視檢查後再交付標準化線上連結。
@@ -94,7 +96,7 @@ git clone https://github.com/FW1201/Visual-Design-for-Google-Workspace.git \
 
 本插件隨附兩支零外部系統相依的 Python 工具腳本，位於 `skills/visual-design-for-google-workspace/scripts/`：
 
-### 1. `cutout_png.py`（素材盤點、WCAG 2.1 對比度驗算與本機去背）
+### 1. `cutout_png.py`（素材盤點、WCAG 色碼／底圖像素區對比驗算與本機去背）
 ```bash
 # 盤點使用者提供的本機圖片（尺寸、長寬比、無透明汙染主色票、邊緣透明率與建議去背色）
 python3 skills/visual-design-for-google-workspace/scripts/cutout_png.py inspect \
@@ -104,8 +106,15 @@ python3 skills/visual-design-for-google-workspace/scripts/cutout_png.py inspect 
 python3 skills/visual-design-for-google-workspace/scripts/cutout_png.py contrast \
   --fg "#1967D2" --bg "#E8F0FE"
 
+# 檢測 Nano Banana 生成底圖上預定文字框區域（直接對應 gslides 720×405 座標）的像素級對比度、
+# 底部 30% 最後一行地平線防撞與 Copy Pocket 背景平靜度（bg_luma_std <= 0.20）
+python3 skills/visual-design-for-google-workspace/scripts/cutout_png.py check-region \
+  --image cover_plate.png \
+  --fg "#202124" --rect "44,106,428,186" --canvas "720,405" \
+  --font-size 15 --strict
+
 # 將純洋紅 (#FF00FF) / 純亮綠 (#00FF00) / 純白底素材轉為零黑邊 RGBA 去背 PNG
-# （已透明 PNG 會自動跳過去背僅執行 --trim / --max-dim；若需保留內部同色區可加 --border-only）
+# （支援 --flip-x 水平鏡像至對側角落、--border-only 保護內部同色區，已透明 PNG 自動防呆）
 python3 skills/visual-design-for-google-workspace/scripts/cutout_png.py remove-bg \
   --input raw_3d_object.jpg \
   --output cutout_3d_object.png \
@@ -134,19 +143,20 @@ python3 skills/visual-design-for-google-workspace/scripts/svg_icons.py batch \
 
 ```text
 Visual-Design-for-Google-Workspace/
-├── plugin.json                                     # Antigravity 插件設定檔（v2.1.0）
+├── plugin.json                                     # Antigravity 插件設定檔（v2.3.0）
 ├── README.md                                       # 繁體中文安裝與使用手冊
 ├── LICENSE                                         # Apache-2.0 授權
 └── skills/
     └── visual-design-for-google-workspace/
         ├── SKILL.md                                # 核心總控技能、安全治理與六階段工作流
         ├── references/
-        │   ├── design-system.md                    # WCAG 2.1 AA 三層色票、字體與色度去背防撞矩陣
-        │   ├── gslides-craft.md                    # Google Slides 簡報美編、CJK 預算與防呆工藝
+        │   ├── research-and-synthesis.md           # 一級來源平行調查、衝突揭露與三載體內容蒸餾漏斗
+        │   ├── design-system.md                    # WCAG 2.1 AA 三層色票、開屏適配、視線導向生圖與去背矩陣
+        │   ├── gslides-craft.md                    # Google Slides 簡報美編、Z-Sandwich 景深與防呆工藝
         │   ├── gdocs-craft.md                      # Google Docs 出版級 batch 與 raw 排版工藝
         │   └── gsheets-craft.md                    # Google Sheets 微網格儀表板與 raw-batch 圖表工藝
         └── scripts/
-            ├── cutout_png.py                       # 素材盤點、WCAG 對比度驗算與零黑邊去背腳本
+            ├── cutout_png.py                       # 素材盤點、像素級 Copy Pocket 對比檢測與零黑邊去背腳本
             └── svg_icons.py                        # 52 款向量 SVG／零黑邊透明 PNG 圖示產生器
 ```
 
@@ -154,6 +164,12 @@ Visual-Design-for-Google-Workspace/
 
 ## 版本紀錄
 
+- **v2.3.0**：
+  - **深度汲取 `google-gemini/demolab` 三大模組能力完成最終體系收斂**：
+    1. **資料調查與三載體內容蒸餾（新增 `references/research-and-synthesis.md`）**：整合平行子代理一級來源查核（8–12 步預算、尾端止損、誠實揭露「待確認／資料限制」）、Slides／Docs／Sheets 三載體差異化蒸餾漏斗，以及效益領航標題、去 AI 空泛贅詞、英文 Sentence case 與等寬字體限縮紀律。
+    2. **開屏格式適配與跨頁反單調排版（升級 `design-system.md` 與三端工藝規範）**：導入 *Hero When Earned, Immediate Workspace When Utility* 開屏判準（Slides Z-Sandwich 夾層封面與貼邊出血前景、Docs 敘事 Banner vs 工具型直入速查、Sheets 首屏即時 KPI 工作台）與跨頁反單調空間節奏律。
+    3. **Nano Banana 視線導向生圖與像素級 Copy Pocket 對比檢測（升級 `cutout_png.py`）**：提煉 6 大媒材 Style Anchor 原型、2–3 句視線導向生圖法（底圖直達最後一行的純淨 Copy Pocket＋前景相機仰角與光源鎖定防浮空貼紙感）；`cutout_png.py` 新增 **`check-region`** 子指令（檢測生成底圖文字區的整體中位數、`p15`、2×3 空間子格、底部 30% 最後一行地平線防撞與 `bg_luma_std` 背景平靜度）與 `remove-bg --flip-x` 水平鏡像選項。
+- **v2.2.0**：經獨立 Session 端到端實機驗證（Slides + Docs + Sheets），補強 `gslides` 表格底色防螢光筆陷阱（`set-table-cell` vs `style-table-cell`）、`gdocs` `insert-image-from-file` 位置參數與 `style-table` `row_span: 1`／`heading.level` 字串型別防呆、`gsheets` `Sheet1` 省略 `sheetId: 0` 與 `read-all --json` 區塊標頭解析細節，以及 `cutout_png.py` LANCZOS 縮放後二次邊緣 RGB 擴散與純洋紅去背保真。
 - **v2.1.0**：
   - 升級 `cutout_png.py`：修復透明 PNG `inspect` 黑色汙染、新增 `border_transparent_pct`／`recommended_chroma_bg`、已透明圖防呆（含 `--force`）、限域溢色抑制與 `--border-only`、透明邊緣 RGB 擴散除黑邊、修正 `--trim` 羽化微塵門檻（`alpha >= 12`）、通用 `--chroma` 邊緣去色混合，並新增 `contrast` WCAG 2.1 子指令。
   - 升級 `svg_icons.py`：改用邊緣色透明底＋`BOX` 下採樣消除黑邊與振鈴、新增 17 款實戰圖示（總計 52 款）與 6 組別名、新增深色模式 `--badge-border`/`--badge-border-width`、`--badge-bg` 別名與批次逐項 `size`／`badge` 相容、修正 `globe` 重複弧線與 SVG 尺寸輸出。

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local visual asset inspector, WCAG 2.1 contrast checker, and chroma/solid-background PNG cutout tool for visual-design-for-google-workspace."""
+"""Local visual asset inspector, WCAG 2.1 hex & pixel-region Copy-Pocket contrast checker, and chroma/solid-background PNG cutout tool for visual-design-for-google-workspace."""
 
 from __future__ import annotations
 
@@ -300,6 +300,147 @@ def cmd_contrast(args: argparse.Namespace) -> None:
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 
+def _parse_four_floats(raw: str, label: str) -> tuple[float, float, float, float]:
+    parts = [p.strip() for p in raw.split(",")]
+    if len(parts) != 4:
+        raise ValueError(f"{label} must have 4 comma-separated numbers, got: {raw}")
+    try:
+        vals = tuple(float(p) for p in parts)
+    except ValueError as exc:
+        raise ValueError(f"Invalid numeric values in {label}: {raw}") from exc
+    return (vals[0], vals[1], vals[2], vals[3])
+
+
+def cmd_check_region(args: argparse.Namespace) -> None:
+    """Audit pixel-level WCAG 2.1 contrast and Copy-Pocket luminance calmness over a background image region."""
+    img_path = Path(args.image)
+    fg_rgb = parse_hex_color(args.fg)
+    underlay_rgb = np.array(parse_hex_color(args.bg_underlay), dtype=np.float32)
+
+    img = Image.open(img_path).convert("RGBA")
+    arr = np.array(img, dtype=np.float32)
+    img_h, img_w, _ = arr.shape
+
+    alpha = arr[:, :, 3:4] / 255.0
+    comp_rgb = arr[:, :, :3] * alpha + underlay_rgb[None, None, :] * (1.0 - alpha)
+
+    if args.rect is not None:
+        rx, ry, rw, rh = _parse_four_floats(args.rect, "--rect")
+        if rw <= 0 or rh <= 0:
+            raise ValueError(f"--rect width and height must be > 0, got: {args.rect}")
+        x0, y0, x1, y1 = rx, ry, rx + rw, ry + rh
+    else:
+        x0, y0, x1, y1 = _parse_four_floats(args.box, "--box")
+        if x1 <= x0 or y1 <= y0:
+            raise ValueError(f"--box requires x1 > x0 and y1 > y0, got: {args.box}")
+
+    canvas_spec = args.canvas.strip().lower()
+    if canvas_spec == "pixels":
+        scale_x, scale_y = 1.0, 1.0
+    elif canvas_spec == "norm":
+        scale_x, scale_y = float(img_w), float(img_h)
+    else:
+        c_parts = [p.strip() for p in canvas_spec.split(",")]
+        if len(c_parts) != 2:
+            raise ValueError(f"--canvas must be 'W,H' (e.g. '720,405'), 'pixels', or 'norm', got: {args.canvas}")
+        try:
+            cw, ch = float(c_parts[0]), float(c_parts[1])
+        except ValueError as exc:
+            raise ValueError(f"Invalid --canvas dimensions: {args.canvas}") from exc
+        if cw <= 0 or ch <= 0:
+            raise ValueError(f"--canvas dimensions must be > 0, got: {args.canvas}")
+        scale_x, scale_y = img_w / cw, img_h / ch
+
+    px0 = max(0, min(img_w - 1, int(round(x0 * scale_x))))
+    py0 = max(0, min(img_h - 1, int(round(y0 * scale_y))))
+    px1 = max(px0 + 1, min(img_w, int(round(x1 * scale_x))))
+    py1 = max(py0 + 1, min(img_h, int(round(y1 * scale_y))))
+
+    crop = comp_rgb[py0:py1, px0:px1, :]
+    c_norm = np.clip(crop / 255.0, 0.0, 1.0)
+    lin = np.where(c_norm <= 0.04045, c_norm / 12.92, ((c_norm + 0.055) / 1.055) ** 2.4)
+    bg_luma = 0.2126 * lin[:, :, 0] + 0.7152 * lin[:, :, 1] + 0.0722 * lin[:, :, 2]
+
+    fg_luma = relative_luminance(fg_rgb)
+    lighter = np.maximum(bg_luma, fg_luma)
+    darker = np.minimum(bg_luma, fg_luma)
+    ratios = (lighter + 0.05) / (darker + 0.05)
+
+    is_large = (args.font_size >= 18.0) or (args.font_size >= 14.0 and bool(args.bold))
+    req_ratio = 3.0 if is_large else 4.5
+    local_floor = req_ratio * 0.85
+
+    median_ratio = float(np.median(ratios))
+    p15_ratio = float(np.percentile(ratios, 15))
+
+    # 2x3 spatial sub-cell audit (catches localized glare/shadow blobs inside the text box)
+    worst_subcell_ratio = float("inf")
+    worst_subcell = "r0c0"
+    row_splits = np.array_split(ratios, min(2, ratios.shape[0]), axis=0)
+    for r_idx, r_slice in enumerate(row_splits):
+        col_splits = np.array_split(r_slice, min(3, r_slice.shape[1]), axis=1)
+        for c_idx, cell in enumerate(col_splits):
+            if cell.size == 0:
+                continue
+            cell_med = float(np.median(cell))
+            if cell_med < worst_subcell_ratio:
+                worst_subcell_ratio = cell_med
+                worst_subcell = f"r{r_idx}c{c_idx}"
+
+    # Bottom-30% last-line horizon/prop collision audit
+    bot_start = max(0, int(ratios.shape[0] * 0.70))
+    last_line_slice = ratios[bot_start:, :]
+    last_line_p20 = float(np.percentile(last_line_slice, 20)) if last_line_slice.size else median_ratio
+
+    bg_luma_mean = float(np.mean(bg_luma))
+    bg_luma_std = float(np.std(bg_luma))
+
+    reasons: list[str] = []
+    if median_ratio < req_ratio:
+        reasons.append(f"median contrast {median_ratio:.2f}:1 < required {req_ratio:.2f}:1")
+    if p15_ratio < local_floor:
+        reasons.append(f"p15 tail contrast {p15_ratio:.2f}:1 < localized floor {local_floor:.2f}:1")
+    if worst_subcell_ratio < local_floor:
+        reasons.append(f"subcell {worst_subcell} median {worst_subcell_ratio:.2f}:1 < localized floor {local_floor:.2f}:1")
+    if last_line_p20 < local_floor:
+        reasons.append(
+            f"bottom-30% last-line p20 contrast {last_line_p20:.2f}:1 < localized floor {local_floor:.2f}:1 (horizon/prop collision)"
+        )
+    if (not args.allow_busy_bg) and (bg_luma_std > args.max_luma_std):
+        reasons.append(
+            f"background luminance std {bg_luma_std:.3f} > max {args.max_luma_std:.3f} (busy Copy Pocket / edge crossing text)"
+        )
+
+    passed = len(reasons) == 0
+    report = {
+        "image": str(img_path),
+        "fg": rgb_to_hex(fg_rgb),
+        "pixel_box": [px0, py0, px1, py1],
+        "font_size_pt": round(float(args.font_size), 1),
+        "bold": bool(args.bold),
+        "is_large_text": is_large,
+        "required_ratio": req_ratio,
+        "localized_floor_ratio": round(local_floor, 2),
+        "median_ratio": round(median_ratio, 2),
+        "p15_ratio": round(p15_ratio, 2),
+        "worst_subcell": worst_subcell,
+        "worst_subcell_ratio": round(worst_subcell_ratio, 2),
+        "last_line_p20_ratio": round(last_line_p20, 2),
+        "bg_luma_mean": round(bg_luma_mean, 3),
+        "bg_luma_std": round(bg_luma_std, 3),
+        "passed": passed,
+        "reasons": reasons,
+    }
+    if not passed:
+        report["remediation"] = (
+            "Regenerate base plate with a taller, calmer Copy Pocket extending past the last text line, "
+            "reposition the textbox into the calm zone, or add a solid/tinted backing surface."
+        )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    if args.strict and not passed:
+        raise SystemExit(1)
+
+
 def cmd_remove_bg(args: argparse.Namespace) -> None:
     in_path = Path(args.input)
     out_path = Path(args.output)
@@ -464,6 +605,9 @@ def cmd_remove_bg(args: argparse.Namespace) -> None:
             mode="RGBA",
         )
 
+    if args.flip_x:
+        out_img = out_img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+
     out_img.save(out_path, format="PNG", optimize=True)
 
     final_alpha = np.array(out_img)[:, :, 3]
@@ -476,6 +620,7 @@ def cmd_remove_bg(args: argparse.Namespace) -> None:
         "bg_color_hex": bg_hex,
         "border_transparent_pct": border_transparent_pct,
         "skipped_bg_removal": skipped_bg_removal,
+        "flipped_x": bool(args.flip_x),
         "opaque_pct": round(float(np.sum(final_alpha >= 245)) / total * 100.0, 2) if total else 0.0,
         "transparent_pct": round(float(np.sum(final_alpha <= 10)) / total * 100.0, 2) if total else 0.0,
         "semi_transparent_pct": round(
@@ -502,6 +647,28 @@ def main() -> int:
     p_con.add_argument("--bg", required=True, help="Background hex color (e.g. #E8F0FE).")
     p_con.set_defaults(func=cmd_contrast)
 
+    p_reg = sub.add_parser(
+        "check-region",
+        help="Audit pixel-level WCAG 2.1 contrast, bottom-30%% last-line legibility, and Copy-Pocket calmness on an image region.",
+    )
+    p_reg.add_argument("--image", required=True, help="Path to background plate or slide PNG.")
+    p_reg.add_argument("--fg", required=True, help="Text foreground hex color (e.g. #202124 or #FFFFFF).")
+    region_group = p_reg.add_mutually_exclusive_group(required=True)
+    region_group.add_argument("--rect", help="Textbox region as 'x,y,w,h' in --canvas units (matches gslides x,y,width,height).")
+    region_group.add_argument("--box", help="Textbox region as 'x0,y0,x1,y1' corners in --canvas units.")
+    p_reg.add_argument(
+        "--canvas",
+        default="720,405",
+        help="Coordinate system for --rect/--box: 'W,H' (default '720,405' for Slides pt), 'pixels', or 'norm' (0..1).",
+    )
+    p_reg.add_argument("--font-size", type=float, default=14.0, help="Text font size in pt (default: 14.0).")
+    p_reg.add_argument("--bold", action="store_true", help="Mark text as bold (>=14pt bold uses 3.0:1 large-text threshold).")
+    p_reg.add_argument("--max-luma-std", type=float, default=0.20, help="Max background luminance std dev (default: 0.20).")
+    p_reg.add_argument("--allow-busy-bg", action="store_true", help="Skip background luminance std dev busyness check.")
+    p_reg.add_argument("--bg-underlay", default="#FFFFFF", help="Underlay hex color if image has alpha (default: #FFFFFF).")
+    p_reg.add_argument("--strict", action="store_true", help="Exit with code 1 if region fails contrast or busyness checks.")
+    p_reg.set_defaults(func=cmd_check_region)
+
     p_rm = sub.add_parser("remove-bg", help="Remove solid/chroma background via border-connected flood-fill or global keying.")
     p_rm.add_argument("--input", required=True, help="Input image path.")
     p_rm.add_argument("--output", required=True, help="Output RGBA PNG path.")
@@ -516,6 +683,7 @@ def main() -> int:
     p_rm.add_argument("--trim", action="store_true", help="Trim outer transparent padding (alpha >= 12).")
     p_rm.add_argument("--pad", type=int, default=4, help="Padding in px kept around trimmed subject (default: 4).")
     p_rm.add_argument("--max-dim", type=int, default=1600, help="Max width/height in px (default: 1600).")
+    p_rm.add_argument("--flip-x", action="store_true", help="Mirror cutout horizontally (useful for opposite-corner placement when lighting permits).")
     p_rm.set_defaults(func=cmd_remove_bg)
 
     args = parser.parse_args()

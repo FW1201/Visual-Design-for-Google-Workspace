@@ -1,4 +1,4 @@
-# Google Docs 出版級文件美編與排版工藝規範（`gdocs` v2.1）
+# Google Docs 出版級文件美編與排版工藝規範（`gdocs` v2.3）
 
 將傳統「純文字流水帳」的 Google Doc 升級為具備**雜誌／白皮書級別視覺層次、呼吸留白、資訊卡片、雙向置中表格與 Nano Banana 視覺插圖**的專業文件。
 
@@ -6,12 +6,13 @@
 
 ---
 
-## 1. 版面模式選擇（Paginated vs. Pageless）
+## 1. 版面模式與開屏格式適配（Paginated vs. Pageless & Opening Format Fit）
 
-| 使用情境 | 建檔指令參數 | 視覺設計策略 |
+| 使用情境 | 建檔指令參數 | 視覺設計與開屏適配策略 |
 | :--- | :--- | :--- |
-| **列印講義、學習單、正式計畫書、PDF 交付** | `gdocs mutate create --title "..." --pageless=false` | 維持標準 A4 頁界（有效內容寬度約 `468 pt`）；重要章節前用 `page-break` 控制換頁，標題務必加上 `keepWithNext: true` 防孤行。 |
-| **線上共編手冊、數位知識庫、寬版數據文件** | `gdocs mutate create --title "..."`（預設 `--pageless`） | `page-break` 在無頁模式下無效；改以多分頁（`create-tab`）切分章節，寬版表格（可達 `750 pt`）與橫幅 Banner 可完整展開不折斷。 |
+| **列印講義、正式企劃書、研究白皮書（敘事出版型）** | `gdocs mutate create --title "..." --pageless=false` | 維持標準 A4 頁界（有效內容寬度約 `468 pt`）；頂部配置 **`4:1` Nano Banana 橫幅 Banner（寬 `468 pt`）＋ 首屏 2 句話高階摘要 Callout**；重要章節前用 `page-break`，標題必加 `keepWithNext: true`。 |
+| **SOP 檢核單、指令速查表、會議紀錄（高頻工具型）** | `--pageless=false`（列印單）或預設 `--pageless`（線上速查） | **Hero When Earned 原則：省去頂部裝飾大圖**，首屏直接以精煉標題區＋詮釋資料表／首屏速查表直入工作核心，確保打開第一眼即可查閱。 |
+| **線上共編手冊、多章節數位知識庫、寬版數據文件** | `gdocs mutate create --title "..."`（預設 `--pageless`） | `page-break` 在無頁模式下無效；改以多分頁（`create-tab`）切分章節，寬版證據比較表（可達 `750 pt`）與橫幅可完整展開不折斷。 |
 
 ### 為何避免直接依賴 `import-md` 產出出版級文件（Known Pitfalls）
 1. **未標語言的程式碼區塊**：Fenced code block 若無語言標籤，會渲染出突兀的灰色 **`None`** 標籤框。
