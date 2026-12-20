@@ -1,0 +1,16 @@
+{
+  "name": "visual-design-for-google-workspace",
+  "displayName": "Visual Design for Google Workspace",
+  "version": "2.0.0",
+  "description": "體系級 Google Workspace 視覺設計與排版插件，整合 Gemini DemoLab 去樣板美學、Nano Banana 底圖與去背元件嵌入、純向量 SVG 線性圖示與流程圖，涵蓋 Google Slides 精裝簡報、Google Docs 出版級文件美編與 Google Sheets 數據表格／儀表板設計。",
+  "author": {
+    "name": "FW1201",
+    "url": "https://github.com/FW1201"
+  },
+  "repository": "https://github.com/FW1201/Visual-Design-for-Google-Workspace",
+  "suggestedPrompts": [
+    "幫我規劃一份 Google Slides 課程簡報大綱（含排版與素材規劃），確認後先產出 5 頁樣張",
+    "把這份計畫書排版成出版級 Google Docs 美編文件，加上封面 Banner、資訊卡片與雙向置中表格",
+    "幫我把這份成績與專題資料做成 Google Sheets 視覺化儀表板，包含 KPI 卡片、條件格式與原生圖表"
+  ]
+}
