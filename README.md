@@ -4,6 +4,29 @@
 
 ---
 
+## 實戰成果預覽（Showcase：AI Agent 在臺灣教育的實際應用）
+
+以下三平台完整範本皆由本技能（`v2.3.0`）**全自動原生建置並通過 PDF／PNG 視覺 QA**，共享同一套經 WCAG 2.1 AA 驗證的 **「深林墨綠 × 暖白」設計系統**與同一組 **Nano Banana Style Anchor**：
+
+### 1. Google Slides｜6 頁精裝簡報範本（六大非樣板版型 × 去背 3D 元件 × SVG 流程圖）
+> 涵蓋：`cutout_png.py check-region` 像素對比驗收通過之滿版封面（`13.71:1`、`bg_luma_std: 0.031`）、純洋紅 `#FF00FF` 零黑邊去背 3D 雕塑、640pt 寬版三列、4 節點 SVG 橫向流程圖、雙向置中斑馬紋比較表、非對稱左文右圖舞台與深色聚焦結尾頁（全頁補齊 `set-notes` 講稿）。
+
+![Google Slides 精裝簡報封面特寫](assets/showcase/slides_cover_hero.png)
+
+![Google Slides 六頁非樣板全覽](assets/showcase/slides_showcase_grid.png)
+
+### 2. Google Docs｜A4 出版級教學導入指南（4:1 橫幅 × 雙語意 Callout × 雙向置中斑馬紋表）
+> 涵蓋：`mutate batch` 主流程（`--auto-fit-tables=false` 鎖定 CJK 欄寬）、同 Style Anchor 的 `4:1` Nano Banana 寬幅橫幅、`raw` 左色條 Callout（森綠核心摘要＋琥珀資安紅線與資料口徑限制）、標題防孤行保護（`keepWithNext`）與兩頁零斷表平衡排版。
+
+![Google Docs 出版級雙頁排版展示](assets/showcase/docs_showcase_spread.png)
+
+### 3. Google Sheets｜跨學制教學試點成效儀表板（微網格 KPI × 跨分頁雙圖表 × 雙色條件格式）
+> 涵蓋：`Dashboard` / `Data` / `Calc` 分離架構、隱藏格線 13 欄均勻微網格、首屏 4 張等寬動態公式 KPI 卡＋`=SPARKLINE`、6 字內零折行橫向 `BAR` 圖表、套用品牌 `themeColors` 且排除表頭佔色的甜甜圈圖、WCAG AA 雙色條件格式狀態標籤，並通過全分頁公式零錯誤稽核。
+
+![Google Sheets 視覺化數據儀表板展示](assets/showcase/sheets_dashboard_showcase.png)
+
+---
+
 ## 核心特色
 
 - **一級來源平行調查與三載體內容蒸餾漏斗（`v2.3` 新增）**：汲取 `demolab/deep-research` 精髓，複雜主題自動拆解無重疊子題平行查證一級來源（精確數據、日期、URL）並誠實揭露「待確認／資料限制」；再將同一份證據差異化蒸餾為 Slides（效益標題＋單行證據＋`set-notes` 完整引用）、Docs（首屏 2 句話高階摘要 Callout＋結構化證據表）與 Sheets（`Data` 溯源欄 → `Calc` 公式 → `Dashboard` 首屏指標），徹底告別文字牆與空泛 AI 贅詞。
@@ -144,8 +167,10 @@ python3 skills/visual-design-for-google-workspace/scripts/svg_icons.py batch \
 ```text
 Visual-Design-for-Google-Workspace/
 ├── plugin.json                                     # Antigravity 插件設定檔（v2.3.0）
-├── README.md                                       # 繁體中文安裝與使用手冊
+├── README.md                                       # 繁體中文安裝、成果預覽與使用手冊
 ├── LICENSE                                         # Apache-2.0 授權
+├── assets/
+│   └── showcase/                                   # 三平台實戰成果高解析展示截圖（Slides / Docs / Sheets）
 └── skills/
     └── visual-design-for-google-workspace/
         ├── SKILL.md                                # 核心總控技能、安全治理與六階段工作流
