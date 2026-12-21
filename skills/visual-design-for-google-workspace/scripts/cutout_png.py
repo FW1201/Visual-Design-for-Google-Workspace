@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local visual asset inspector, WCAG 2.1 hex & pixel-region Copy-Pocket contrast checker, and chroma/solid-background PNG cutout tool for visual-design-for-google-workspace."""
+"""Local visual asset inspector, WCAG 2.1 hex & pixel-region Copy-Pocket contrast checker, Nano Banana 3 native-RGBA cleaner, and fallback chroma/solid-background PNG cutout tool for visual-design-for-google-workspace."""
 
 from __future__ import annotations
 
@@ -441,6 +441,117 @@ def cmd_check_region(args: argparse.Namespace) -> None:
         raise SystemExit(1)
 
 
+def despeckle_alpha(alpha: np.ndarray, radius: int = 8, min_neighbors: int = 24) -> tuple[np.ndarray, int]:
+    """Remove tiny isolated alpha speckles using a fast 2D integral-image box sum (ported from DemoLab cleanRgbaLayer)."""
+    mask = (alpha > 10.0).astype(np.int32)
+    h, w = mask.shape
+    if h == 0 or w == 0 or not np.any(mask):
+        return alpha.copy(), 0
+    r = max(1, int(radius))
+    padded = np.pad(mask, ((r, r), (r, r)), mode="constant", constant_values=0)
+    csum = np.pad(padded, ((1, 0), (1, 0)), mode="constant", constant_values=0).cumsum(axis=0).cumsum(axis=1)
+    win = 2 * r + 1
+    neighbors = csum[win:, win:] - csum[:-win, win:] - csum[win:, :-win] + csum[:-win, :-win]
+    drop = (alpha > 0.0) & (neighbors < int(min_neighbors))
+    removed = int(np.sum(drop))
+    out = alpha.copy()
+    if removed > 0:
+        out[drop] = 0.0
+    return out, removed
+
+
+def cmd_clean_rgba(args: argparse.Namespace) -> None:
+    """Clean a Nano Banana 3 native transparent RGBA PNG (despeckle, edge RGB bleed, optional trim/resize/flip-x)."""
+    in_path = Path(args.input)
+    out_path = Path(args.output)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    img = Image.open(in_path).convert("RGBA")
+    arr = np.array(img, dtype=np.float32)
+    rgb = arr[:, :, :3]
+    alpha = arr[:, :, 3]
+
+    border_transparent_pct = compute_border_transparent_pct(alpha)
+    raw_transparent_pct = round(float(np.sum(alpha <= 10.0)) / alpha.size * 100.0, 2) if alpha.size else 0.0
+    native_alpha_detected = raw_transparent_pct > 1.0 or border_transparent_pct > 10.0
+
+    speckles_removed = 0
+    if native_alpha_detected and not args.no_despeckle:
+        alpha, speckles_removed = despeckle_alpha(
+            alpha,
+            radius=int(args.despeckle_radius),
+            min_neighbors=int(args.min_neighbors),
+        )
+
+    alpha[alpha <= 1.0] = 0.0
+    rgb = bleed_edge_rgb(rgb, alpha, passes=3)
+
+    out_arr = np.dstack([np.clip(rgb, 0, 255), np.clip(alpha, 0, 255)]).astype(np.uint8)
+    out_img = Image.fromarray(out_arr, mode="RGBA")
+
+    trimmed = False
+    if args.trim and native_alpha_detected:
+        alpha_ch = np.array(out_img)[:, :, 3]
+        ys, xs = np.where(alpha_ch >= 12)
+        if ys.size > 0 and xs.size > 0:
+            pad = max(0, int(args.pad))
+            x0 = max(0, int(xs.min()) - pad)
+            y0 = max(0, int(ys.min()) - pad)
+            x1 = min(out_img.width, int(xs.max()) + 1 + pad)
+            y1 = min(out_img.height, int(ys.max()) + 1 + pad)
+            out_img = out_img.crop((x0, y0, x1, y1))
+            trimmed = True
+
+    if args.max_dim and max(out_img.width, out_img.height) > args.max_dim:
+        scale = args.max_dim / float(max(out_img.width, out_img.height))
+        new_size = (
+            max(1, int(round(out_img.width * scale))),
+            max(1, int(round(out_img.height * scale))),
+        )
+        out_img = out_img.resize(new_size, Image.Resampling.LANCZOS)
+        resized_arr = np.array(out_img, dtype=np.float32)
+        r_rgb = bleed_edge_rgb(resized_arr[:, :, :3], resized_arr[:, :, 3], passes=3)
+        r_alpha = np.where(resized_arr[:, :, 3] <= 1.0, 0.0, resized_arr[:, :, 3])
+        out_img = Image.fromarray(
+            np.dstack([np.clip(r_rgb, 0, 255), np.clip(r_alpha, 0, 255)]).astype(np.uint8),
+            mode="RGBA",
+        )
+
+    if args.flip_x:
+        out_img = out_img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+
+    out_img.save(out_path, format="PNG", optimize=True)
+
+    final_alpha = np.array(out_img)[:, :, 3]
+    total = final_alpha.size
+    report = {
+        "output": str(out_path),
+        "width": out_img.width,
+        "height": out_img.height,
+        "aspect_ratio": round(out_img.width / out_img.height, 4) if out_img.height else 0.0,
+        "native_alpha_detected": native_alpha_detected,
+        "border_transparent_pct": border_transparent_pct,
+        "speckles_removed": speckles_removed,
+        "trimmed": trimmed,
+        "flipped_x": bool(args.flip_x),
+        "opaque_pct": round(float(np.sum(final_alpha >= 245)) / total * 100.0, 2) if total else 0.0,
+        "transparent_pct": round(float(np.sum(final_alpha <= 10)) / total * 100.0, 2) if total else 0.0,
+        "semi_transparent_pct": round(
+            float(np.sum((final_alpha > 10) & (final_alpha < 245))) / total * 100.0, 2
+        )
+        if total
+        else 0.0,
+    }
+    if not native_alpha_detected:
+        report["warning"] = (
+            "Input image appears fully opaque (no native alpha channel detected). "
+            "Use 'remove-bg' fallback for solid/chroma-background images."
+        )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    if args.strict and not native_alpha_detected:
+        raise SystemExit(1)
+
+
 def cmd_remove_bg(args: argparse.Namespace) -> None:
     in_path = Path(args.input)
     out_path = Path(args.output)
@@ -669,7 +780,23 @@ def main() -> int:
     p_reg.add_argument("--strict", action="store_true", help="Exit with code 1 if region fails contrast or busyness checks.")
     p_reg.set_defaults(func=cmd_check_region)
 
-    p_rm = sub.add_parser("remove-bg", help="Remove solid/chroma background via border-connected flood-fill or global keying.")
+    p_clean = sub.add_parser(
+        "clean-rgba",
+        help="Clean a Nano Banana 3 native transparent RGBA PNG (despeckle, 3px RGB edge bleed, optional --trim/--flip-x).",
+    )
+    p_clean.add_argument("--input", required=True, help="Input native RGBA PNG path.")
+    p_clean.add_argument("--output", required=True, help="Output cleaned RGBA PNG path.")
+    p_clean.add_argument("--no-despeckle", action="store_true", help="Skip isolated alpha speckle removal.")
+    p_clean.add_argument("--despeckle-radius", type=int, default=8, help="Window radius in px for speckle filter (default: 8).")
+    p_clean.add_argument("--min-neighbors", type=int, default=24, help="Min opaque neighbors in window to keep pixel (default: 24).")
+    p_clean.add_argument("--trim", action="store_true", help="Trim outer transparent padding (use for standalone objects; omit for full-frame borders).")
+    p_clean.add_argument("--pad", type=int, default=4, help="Padding in px kept around trimmed subject (default: 4).")
+    p_clean.add_argument("--max-dim", type=int, default=1600, help="Max width/height in px (default: 1600).")
+    p_clean.add_argument("--flip-x", action="store_true", help="Mirror horizontally (useful for opposite-corner placement when lighting permits).")
+    p_clean.add_argument("--strict", action="store_true", help="Exit with code 1 if input has no native alpha transparency.")
+    p_clean.set_defaults(func=cmd_clean_rgba)
+
+    p_rm = sub.add_parser("remove-bg", help="Fallback: remove solid/chroma background via border-connected flood-fill or global keying.")
     p_rm.add_argument("--input", required=True, help="Input image path.")
     p_rm.add_argument("--output", required=True, help="Output RGBA PNG path.")
     p_rm.add_argument("--bg-color", default="auto", help="Hex color (#FF00FF, #00FF00, #FFFFFF) or 'auto' to sample border.")

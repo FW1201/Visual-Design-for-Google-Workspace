@@ -1,8 +1,8 @@
 {
   "name": "visual-design-for-google-workspace",
   "displayName": "Visual Design for Google Workspace",
-  "version": "2.3.0",
-  "description": "體系級 Google Workspace 視覺設計與內容轉譯插件（v2.3），深度整合 Gemini DemoLab 一級來源調查與三載體內容蒸餾、開屏格式適配與反單調排版、WCAG 2.1 AA 三層色票與像素級 Copy Pocket 對比檢測（check-region）、Nano Banana 視線導向生圖與零黑邊去背、52 款純向量 SVG 線性圖示，涵蓋 Google Slides、Google Docs 與 Google Sheets。",
+  "version": "2.4.0",
+  "description": "體系級 Google Workspace 視覺設計與內容轉譯插件（v2.4），深度整合 Gemini DemoLab 一級來源調查與三載體內容蒸餾、開屏格式適配與反單調排版、Nano Banana 3 原生 4 通道透明直出與四大資產（素材圖／配圖／背景圖／邊框）管線、WCAG 2.1 AA 三層色票與像素級 Copy Pocket 對比檢測（check-region）、52 款純向量 SVG 圖示，涵蓋 Google Slides、Google Docs 與 Google Sheets。",
   "author": {
     "name": "FW1201",
     "url": "https://github.com/FW1201"

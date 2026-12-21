@@ -1,6 +1,6 @@
 # Visual Design for Google Workspace
 
-> 深度整合 **Gemini DemoLab 一級來源調查蒸餾與去樣板美學**、**WCAG 2.1 AA 三層色票與像素級 Copy Pocket 對比檢測**、**Nano Banana 視線導向生圖與零黑邊本機去背**、**52 款純向量 SVG 線性圖示與抽象流程視覺化**，專為 **Google Slides、Google Docs、Google Sheets** 打造的體系級 AI Agent 視覺設計與內容轉譯插件（`v2.3.0`）。
+> 深度整合 **Gemini DemoLab 一級來源調查蒸餾與去樣板美學**、**WCAG 2.1 AA 三層色票與像素級 Copy Pocket 對比檢測**、**Nano Banana 3 原生透明 RGBA 直出與四大資產（素材圖／配圖／背景圖／邊框）管線**、**52 款純向量 SVG 線性圖示與抽象流程視覺化**，專為 **Google Slides、Google Docs、Google Sheets** 打造的體系級 AI Agent 視覺設計與內容轉譯插件（`v2.4.0`）。
 
 ---
 
@@ -33,7 +33,7 @@
 - **開屏格式適配與跨頁反單調空間節奏（`v2.3` 強化）**：導入 *Hero When Earned, Immediate Workspace When Utility* 原則——Slides 封面支援 Z-Sandwich 夾層標題與貼邊出血景深且跨頁版型絕不單調重複；Docs 區分敘事出版型（`4:1` Banner）與高頻工具型（省去大圖直入速查表）；Sheets 首屏永遠維持緊湊標題與即時決策 KPI。
 - **跨三端統一視覺設計系統與雙層 WCAG 2.1 AA 驗證**：Slides、Docs、Sheets 共享三層色票 Token，內建 `cutout_png.py contrast`（純色碼驗算）與 **`cutout_png.py check-region`（生成底圖文字框像素級對比、2×3 子格、底部 30% 最後一行地平線防撞與背景平靜度檢測）**。
 - **強制人工確認閘門（Outline / Blueprint First）＋ 安全治理**：動工前先盤點使用者既有素材與協作留言／公式保護，產出涵蓋蒸餾文案、空間構圖與素材配置的設計藍圖；確認無誤後，簡報先做 **5 頁代表性樣張定調**，滿意後再擴充為完整簡報。
-- **Nano Banana 視線導向生圖與零黑邊去背嵌入（免設 `GEMINI_API_KEY`）**：內建 6 大媒材導向 Style Anchor 原型與 2–3 句視線導向生圖法，前景與底圖鎖定相同相機仰角與光源（消除浮空貼紙感）；搭配色度防撞矩陣與本機 `cutout_png.py remove-bg`（支援透明圖防呆、限域除溢色、3px RGB 邊緣擴散與 **`--flip-x` 水平鏡像對位**）。
+- **Nano Banana 3 原生透明 RGBA 直出與四大資產管線（`v2.4` 校正，免設 `GEMINI_API_KEY`）**：依官方 `gemini-nano-banana-3` 與 Antigravity 內建 `image-generator` 實機驗證，**去背素材圖／物件與景深邊框全面改採原生 4 通道 RGBA 透明直出**（不再多跑洋紅去背），經 `inspect` 確認真實 Alpha 後以 `cutout_png.py clean-rgba` 除微塵、3px RGB 邊緣防黑暈並精準裁切（獨立物件加 `--trim`，全幅邊框保留原座標不裁切，支援 `--flip-x`）；**背景圖與配圖**採不透明滿幅並跑 `check-region` 像素對比驗收；色度去背（`remove-bg`）退居使用者實色底圖檔或非原生透明環境的降級備援。
 - **52 款純 Python 向量 SVG 圖示庫＋抽象流程視覺化**：內建 `svg_icons.py`（**52 款**教學、工程與商務線性圖示 preset ＋ **6 組常用別名**，零額外系統相依，採 4× 超採樣 `BOX` 下採樣零黑邊光暈，並支援深色模式 `--badge-border`）。
 - **三端深度防呆工藝**：涵蓋 Slides CJK 表格欄寬／卡片高度預算與 `raw-batch` 雙向置中、Docs `mutate batch` 出版級排版（`raw` 1×1 Callout、標題防孤行、中文 `135–145` 行距）、Sheets 均勻微網格 KPI 卡片、跨分頁 `raw-batch` 原生圖表／圓餅圖與全分頁公式零錯誤稽核。
 - **全頁 PDF / PNG 視覺 QA 閉環**：三端皆透過原生 CLI 匯出全頁 PDF／PNG（無 `pdftoppm` 時自動切換單頁 PNG／縮圖 Fallback）並逐頁目視檢查後再交付標準化線上連結。
@@ -119,11 +119,11 @@ git clone https://github.com/FW1201/Visual-Design-for-Google-Workspace.git \
 
 本插件隨附兩支零外部系統相依的 Python 工具腳本，位於 `skills/visual-design-for-google-workspace/scripts/`：
 
-### 1. `cutout_png.py`（素材盤點、WCAG 色碼／底圖像素區對比驗算與本機去背）
+### 1. `cutout_png.py`（素材盤點、WCAG 色碼／底圖像素區對比驗算、原生 RGBA 清理與備援去背）
 ```bash
-# 盤點使用者提供的本機圖片（尺寸、長寬比、無透明汙染主色票、邊緣透明率與建議去背色）
+# 盤點本機圖片（尺寸、長寬比、真實 Alpha 透明率、無透明汙染主色票與建議備援去背色）
 python3 skills/visual-design-for-google-workspace/scripts/cutout_png.py inspect \
-  --input /path/to/logo_or_photo.png
+  --input /path/to/asset.png
 
 # 驗算任一組文字色／背景色的 WCAG 2.1 對比度（AA / AAA）
 python3 skills/visual-design-for-google-workspace/scripts/cutout_png.py contrast \
@@ -136,11 +136,17 @@ python3 skills/visual-design-for-google-workspace/scripts/cutout_png.py check-re
   --fg "#202124" --rect "44,106,428,186" --canvas "720,405" \
   --font-size 15 --strict
 
-# 將純洋紅 (#FF00FF) / 純亮綠 (#00FF00) / 純白底素材轉為零黑邊 RGBA 去背 PNG
-# （支援 --flip-x 水平鏡像至對側角落、--border-only 保護內部同色區，已透明 PNG 自動防呆）
+# 【主路徑】清理 Nano Banana 3 原生 4 通道透明 RGBA 物件圖（除微塵＋3px RGB 防黑暈＋裁切多餘透明留白）
+# （全幅 16:9 景深邊框請省略 --trim 以保留原座標；需水平鏡像至對側角落可加 --flip-x）
+python3 skills/visual-design-for-google-workspace/scripts/cutout_png.py clean-rgba \
+  --input native_rgba_object.png \
+  --output clean_object.png \
+  --trim --pad 4 --max-dim 1400 --strict
+
+# 【降級備援】僅用於使用者既有實色底 JPG/Logo 或非原生透明環境的色度去背
 python3 skills/visual-design-for-google-workspace/scripts/cutout_png.py remove-bg \
-  --input raw_3d_object.jpg \
-  --output cutout_3d_object.png \
+  --input opaque_logo.jpg \
+  --output cutout_logo.png \
   --tolerance 78 --feather 0.8 --trim --max-dim 1400
 ```
 
@@ -166,7 +172,7 @@ python3 skills/visual-design-for-google-workspace/scripts/svg_icons.py batch \
 
 ```text
 Visual-Design-for-Google-Workspace/
-├── plugin.json                                     # Antigravity 插件設定檔（v2.3.0）
+├── plugin.json                                     # Antigravity 插件設定檔（v2.4.0）
 ├── README.md                                       # 繁體中文安裝、成果預覽與使用手冊
 ├── LICENSE                                         # Apache-2.0 授權
 ├── assets/
@@ -189,6 +195,12 @@ Visual-Design-for-Google-Workspace/
 
 ## 版本紀錄
 
+- **v2.4.0**：
+  - **校正 Nano Banana 3 原生透明直出與四大視覺資產（素材圖／配圖／背景圖／邊框）完整機制**：
+    - 對照官方 Gemini API（`gemini-nano-banana-3` `v1beta` `background: "transparent"`）與 Antigravity 內建 `image-generator` 實機驗證，將去背物件素材與景深邊框全面改為**原生 4 通道 RGBA 透明 PNG 直出優先**，省去不必要的洋紅幕布去背步驟，並明確記錄「勿信預覽白底、必以 `inspect` 驗證真實 Alpha 通道」防呆鐵律。
+    - `cutout_png.py` 新增 **`clean-rgba`** 子指令（移植並向量化 DemoLab 孤立微塵清理＋3px 邊緣 RGB 擴散防黑暈＋獨立物件 `--trim`／全幅邊框保座標／`--flip-x` 水平鏡像），將 `remove-bg` 色度去背防撞矩陣收斂定位為既有實色底圖檔與非原生透明環境的降級備援。
+    - 於 `design-system.md` 建立完整的**四大資產生成矩陣（去背素材圖／內容配圖與橫幅／滿版背景底圖／景深邊框與貼邊飾邊）**與對應 Prompt 範本、排障速查表。
+  - 新增「AI Agent 在臺灣教育的實際應用」三平台完整實戰範本與 4 張高解析成果展示截圖至 `README.md` 與 `assets/showcase/`。
 - **v2.3.0**：
   - **深度汲取 `google-gemini/demolab` 三大模組能力完成最終體系收斂**：
     1. **資料調查與三載體內容蒸餾（新增 `references/research-and-synthesis.md`）**：整合平行子代理一級來源查核（8–12 步預算、尾端止損、誠實揭露「待確認／資料限制」）、Slides／Docs／Sheets 三載體差異化蒸餾漏斗，以及效益領航標題、去 AI 空泛贅詞、英文 Sentence case 與等寬字體限縮紀律。

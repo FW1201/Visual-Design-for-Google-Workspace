@@ -1,4 +1,4 @@
-# 跨 Google Workspace 視覺設計系統（Design System v2.3）
+# 跨 Google Workspace 視覺設計系統（Design System v2.4）
 
 本規範確保同一專案下的 **Google Slides（簡報）、Google Docs（文件）與 Google Sheets（試算表／儀表板）** 具備一致的品牌語言、經數學驗證的 WCAG 2.1 AA 對比度、無色邊去背素材與去樣板美學。
 
@@ -69,10 +69,13 @@ python3 <skill_dir>/scripts/cutout_png.py contrast --fg "#1967D2" --bg "#E8F0FE"
 
 ---
 
-## 3. Nano Banana 視線導向生圖、多層景深對位、色度去背與像素級對比驗收
+## 3. Nano Banana 3 原生透明直出與四大資產生成機制（素材圖／配圖／背景圖／邊框）
 
-1. **內建生圖工具（免設外部 `GEMINI_API_KEY`）**：
-   - 在 Antigravity 環境使用內建 **`image-generator`** subagent（由 Nano Banana 驅動）；在提供 **`generate_image`** 工具的環境則直接呼叫 `generate_image`。兩者皆無需設定外部 `GEMINI_API_KEY`。
+### 3A. 核心校正：原生 4 通道 RGBA 透明直出優先（不再預設使用洋紅去背）
+1. **官方能力與實機驗證結論（Nano Banana 3）**：
+   - **官方 Gemini API（`gemini-nano-banana-3`，`v1beta` Interactions / `generateContent`）**：已原生支援 4 通道 RGBA 透明 PNG 輸出，透過 `response_format: { type: "image", background: "transparent", mime_type: "image/png" }`（不透明底圖／配圖則傳 `background: "opaque"`）即可直接產出零溢色透明圖層，無需多跑一道洋紅幕布去背。
+   - **Antigravity 內建 `image-generator` / `generate_image`（免設外部 `GEMINI_API_KEY`）**：底層由 Nano Banana 3 驅動（等同 `background: "auto"`）。經實機驗證，只要 Prompt 明確指定 **`isolated on a native transparent background, no solid backdrop, no checkerboard, no drop shadow`**，即可**直接輸出真 4 通道 RGBA 透明 PNG**（邊緣透明率可達 `100%`、內孔完整鏤空、零色邊光暈）。
+   - **關鍵防呆「別信預覽白底，一律用 `inspect` 驗證 Alpha」**：多數圖片檢視器會把透明像素渲染成白底，連生圖子代理本身都可能目視誤報為「白底圖」。因此收到去背物件／邊框圖後，**務必先跑 `cutout_png.py inspect` 檢查真實通道**（確認 `has_alpha: true` 且 `border_transparent_pct > 50%`），切勿單憑肉眼誤判！
 2. **媒材契合的 Style Anchor 原型庫（Medium-Matched Archetypes）＋ 主視覺先行**：
    - 依主題氣質推導媒材（以下 6 組原型取材自 `demolab/nano-banana-parallax`，作為推導靈感而非死板選單）：
      1. **Commercial Tactile Studio**（科技／教育工作坊）：柔光棚拍磨砂玻璃、精密陽極金屬與溫潤霧面陶瓷幾何，乾淨漫射頂側光。
@@ -81,19 +84,62 @@ python3 <skill_dir>/scripts/cutout_png.py contrast --fg "#1967D2" --bg "#E8F0FE"
      4. **Modernist Architectural Daylight**（企業策略／系統架構）：現代主義清水模、暖白石材與俐落斜射天光幾何陰影。
      5. **Nocturnal Cinema & Soft Volumetric Glow**（深色轉場／結尾聚焦）：深炭黑或午夜靛藍微光空間，角落單一柔和體積光暈。
      6. **Tactile Cut-Paper Diorama**（K-12 教學／創意專題）：手工層疊厚卡紙微縮模型與柔和紙層景深。
-   - 先產出第 1 張主視覺（封面底圖或文件橫幅），以 `read_file` 與 `cutout_png.py check-region` 驗收留白區（Copy Pocket）純淨無雜物且無文字（Prompt 必加 `no text, no letters, no watermark`），再以該圖路徑作為後續生圖參考。
-3. **2–3 句視線導向生圖法（Sightline-Aware Prompting）與多平面對位（`z-scene` ＋ `z-near`）**：
-   - **拒絕相機黑話堆砌**：不寫 `8k, photorealistic, hyper-detailed, unreal engine` 等空洞詞；用 **2–3 句精準英文**定義「媒材與光線方向 ＋ 單一視覺焦點 ＋ Copy Pocket 空間留白」。
-   - **底圖（`z-scene`）直達最後一行的純淨 Copy Pocket**：明確要求文字區**從頂部一路延伸至最後一行正文與頁尾下方**皆保持低對比純淨色調，嚴禁高對比地平線、深色樹影或物件切過文字底部：
-     ```text
-     [Style Anchor]. Wide 16:9 composition where subtle sculptural forms gather only in the far right third, while the entire left 62% from top edge down past the bottom footer remains a calm, low-contrast tonal copy pocket free of horizon lines, dark shadows, or props. No text, no letters, no watermark.
-     ```
-   - **去背前景（`z-mid` / `z-near`）透視仰角鎖定與貼邊出血（消除浮空貼紙感）**：
-     - 前景元件必須**匹配底圖的相機仰角（camera elevation）、真實物理尺度與主光源方向**。
-     - **完整獨立元件**：主體居中、四邊留足 `>= 15%` 純色幕布邊距、無地板陰影，適合擺放於舞台區或卡片旁。
-     - **貼邊／貼底出血元件（Edge-Anchored / Bottom-Bled）**：封面右下或側邊前景可貼齊畫布邊緣（`x = 720` 或 `y = 405`）自然入鏡，營造前後景深層次；若需將元件移至對側角落且光影方向允許，可於去背時加 **`--flip-x`** 水平鏡像翻轉。
-4. **色度去背防撞矩陣（Chroma Screen Exclusion Matrix）**：
-   - 先依主體顏色查下表（或直接參考 `cutout_png.py inspect` 輸出的 `recommended_chroma_bg`），避開主體與幕布撞色：
+   - **主視覺先行（Anchor Plate First）**：先產出第 1 張主視覺（Slides 封面底圖或 Docs 橫幅），以 `read_file` 與 `cutout_png.py check-region` 驗收通過後，再以該圖路徑作為後續素材圖、配圖與邊框的風格參考。
+
+### 3B. 四大視覺資產完整生成與後處理矩陣（素材圖／配圖／背景圖／邊框）
+
+拒絕堆砌無效相機參數黑話（避免 `8k, photorealistic, hyper-detailed, unreal engine`）；一律用 **2–3 句精準英文**定義媒材、光線方向與空間構圖，並嚴格按下列四類資產選用正確透明模式與 `cutout_png.py` 管線：
+
+| 資產類型 | Google Workspace 應用場景 | 透明設定（Native Alpha vs. Opaque） | 2–3 句視線導向 Prompt 核心規則 | 驗證與後處理指令（`cutout_png.py`） |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. 去背素材圖／物件（Standalone Object）** | Slides 封面 3D 主體、左文右圖舞台主體、Docs 行內圖解物件 | **原生透明 RGBA 直出（主路徑）**<br>API：`background: "transparent"`，`mime_type: "image/png"`<br>內建工具：Prompt 寫 `isolated on a native transparent background, no solid backdrop, no checkerboard, no drop shadow` | 同 Style Anchor；**鎖定與底圖相同的相機仰角（elevation）、真實物理尺度與主光源方向**（消除浮空貼紙感）；完整主體居中、無裁切、無文字。 | ① `inspect` 確認 `has_alpha: true` & `border_transparent_pct > 50%`<br>② **`clean-rgba --trim --pad 4 --max-dim 1400`**（除孤立微塵＋3px RGB 邊緣防縮放黑暈＋**必加 `--trim`** 裁掉外圍大片透明區以精準鎖定長寬比；對側角落擺放可加 `--flip-x`） |
+| **2. 內容配圖／橫幅（Editorial Illustration / Banner）** | Docs 頂部 `4:1` 視覺橫幅、Slides 右側滿框卡片插畫、案例寫實配圖 | **不透明滿幅（Opaque）**<br>API：`background: "opaque"`<br>內建工具：指定完整背景場景與目標長寬比（`16:9`／`4:3`／`4:1`） | 同 Style Anchor、單一視覺焦點；含人物時描述**專注真實任務的自然動作**（不看鏡頭假笑）；針對實際版面長寬比構圖；`no text, no letters, no watermark`。 | ① `read_file` 驗收構圖無裁頭無雜字<br>② `inspect` 取得真實 `aspect_ratio`<br>③ 置入嚴格鎖定原比例（Slides 算 `h = round(w / ratio, 1)`；Docs `mutate batch` 指定 `image_width`） |
+| **3. 滿版背景底圖（Full-Bleed Base Plate / `z-scene`）** | Slides 滿版封面底圖、章節轉場底圖、深色結尾聚焦底圖 | **不透明滿版（Opaque `16:9`）**<br>API：`background: "opaque"` | 明確切分「視覺重心區（約 30–35%）」＋「**從頂部直達最後一行正文與頁尾下方的低對比純淨 Copy Pocket（60–65%）**」；嚴禁高對比地平線、暗影或道具切過文字底部。 | ① `read_file` 確認留白純淨無文字<br>② **`check-region --rect "x,y,w,h" --canvas "720,405" --fg "#..." --strict`** 驗收 5 項像素對比與背景平靜度指標 |
+| **4. 景深邊框／貼邊飾邊（Depth Frame / Edge-Bled Border / `z-near`）** | Slides 封面 Z-Sandwich 夾層前景、頁面邊角植物／建築幾何飾框、透窗開孔框（Aperture） | **原生透明 RGBA 直出（必須！）**<br>中央開孔或內側區域須為 100% 真透明 Alpha | 僅沿畫布外圍 `1–2` 側邊緣（佔邊界 `15–25%`）或四周透空窗框構圖，**中央 70%+ 保持完全透明不遮擋文字與主體**；鎖定底圖同側光源，允許柔和近景淺景深（shallow DOF）。 | ① `inspect` 確認大面積透明（`transparent_pct >= 55%`）<br>② **`clean-rgba --max-dim 1600`（全幅 `16:9` 疊合邊框切勿加 `--trim`，以保留精準全幅座標；僅單側貼邊元件才加 `--trim` 並錨定於 `x=720` 或 `y=405`）** |
+
+#### 常用 Prompt 範本與 `clean-rgba` 標準指令
+- **滿版底圖（`z-scene`）**：
+  ```text
+  [Style Anchor]. Wide 16:9 composition where subtle sculptural forms gather only in the far right third, while the entire left 62% from top edge down past the bottom footer remains a calm, low-contrast tonal copy pocket free of horizon lines, dark shadows, or props. No text, no letters, no watermark.
+  ```
+- **原生透明物件素材（`z-mid` / Standalone Object）**：
+  ```text
+  [Style Anchor], matching the exact upper-left daylight and slight three-quarter elevation of the reference cover plate. Single centered [object description] isolated on a native transparent background, crisp silhouette edges, completely intact with generous transparent margin on all four sides. No solid backdrop, no checkerboard pattern, no floor shadow, no text, no watermark.
+  ```
+- **原生透明景深邊框（`z-near` / Edge Frame）**：
+  ```text
+  [Style Anchor], matching the exact directional light of the reference plate. Wide 16:9 transparent framing overlay where delicate [botanical branches / architectural plaster reveal / brass geometric line] enter ONLY along the outer right and bottom edges (18% border band), leaving the entire central and left 75% completely empty and transparent for typography. Native transparent background, no solid fill, no text.
+  ```
+- **原生透明圖後處理指令（`clean-rgba`）**：
+  ```bash
+  # 獨立物件素材（加 --trim 裁掉外圍多餘透明留白，確保置入長寬比精準；對側角落可加 --flip-x）
+  python3 <skill_dir>/scripts/cutout_png.py clean-rgba \
+    --input "/path/to/native_rgba_object.png" \
+    --output "/tmp/workspace_visual_assets/object_clean.png" \
+    --trim --pad 4 --max-dim 1400 --strict
+
+  # 全幅 16:9 景深邊框／透窗框（不加 --trim，保留 0,0,720,405 全幅對位！）
+  python3 <skill_dir>/scripts/cutout_png.py clean-rgba \
+    --input "/path/to/native_rgba_frame.png" \
+    --output "/tmp/workspace_visual_assets/frame_clean.png" \
+    --max-dim 1600 --strict
+  ```
+
+### 3C. Copy Pocket 像素級對比度與最後一行防撞檢測（`cutout_png.py check-region`）
+取材自 `demolab/nano-banana-parallax` 的像素級對比檢驗：凡在 Nano Banana 生成底圖上直接疊放文字框，必先以 `check-region` 驗證該文字框座標（預設 `--canvas 720,405` 直接對應 `gslides` 的 `x,y,width,height`）：
+```bash
+python3 <skill_dir>/scripts/cutout_png.py check-region \
+  --image /tmp/workspace_visual_assets/cover_plate.png \
+  --fg "#202124" --rect "44,106,428,186" --canvas "720,405" \
+  --font-size 15 --strict
+```
+同時把關 5 項指標：① 整體中位數對比達標（正文 `>= 4.5:1`、大字 `>= 3.0:1`）、② `p15` 最差尾端對比、③ `2×3` 空間子格局部最低值、④ **底部 30% 最後一行 `last_line_p20_ratio`**（專抓地平線或暗影切過最後一行字）、⑤ 背景亮度標準差 `bg_luma_std <= 0.20`（專抓背景太花太碎）。若未通過，立即重繪更純淨的 Copy Pocket、微調文字框座標或加上柔和半透明／實心襯底。
+
+### 3D. 降級備援：色度去背防撞矩陣（Fallback Only — 僅限既有實色底圖檔或非原生透明環境）
+**一般情況下使用 Nano Banana 3 原生透明直出即可，不需要此步驟。** 僅在下列三種情境才啟動 `cutout_png.py remove-bg` 降級備援：
+1. 使用者提供的既有 Logo、商品照或插圖本身是 JPG 或實色底（白底／黑底）PNG；
+2. 特定外部環境或舊版生圖模型不支援原生 Alpha（`cutout_png.py inspect` 回傳 `has_alpha: false` 或 `border_transparent_pct <= 50%`）；
+3. 特殊極複雜半透明玻璃／折射主體於原生透明模式偶發失敗時，改採色度幕布重新生成。
 
 | 去背幕布色 | 最佳適用主體（Best For） | 絕對禁止主體色（Must Exclude） | 封閉鏤空處理 | `cutout_png.py remove-bg` 建議參數 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -101,30 +147,20 @@ python3 <skill_dir>/scripts/cutout_png.py contrast --fg "#1967D2" --bg "#E8F0FE"
 | **純亮綠 `#00FF00`** | 含紫、洋紅、粉紅、白、橘、藍的淺色或彩色主體 | **綠色、青色、薄荷綠、深林墨綠**（如 `#34A853`、`#132A23`、`#0F766E`） | 自動全域穿透封閉鏤空＋限域溢色抑制（內部深林綠不再被誤傷） | `--tolerance 78 --feather 0.8 --trim --max-dim 1400` |
 | **純白 `#FFFFFF`** | 同時含紫紅與綠的深色／高飽和主體（且無白色外框） | **白色、淺灰、銀色、亮高光物體** | 預設僅採外緣連通 Flood-fill（保護內部白色），若需去內部孔洞才加 `--chroma` | `--bg-color "#FFFFFF" --tolerance 32 --feather 0.8 --trim --max-dim 1400` |
 
-   - **特殊情境處理**：
-     - **已透明 PNG 防呆**：若使用者提供的 Logo 已是去背 PNG（`border_transparent_pct > 50%`），`cutout_png.py remove-bg --bg-color auto` 會自動跳過去背、僅執行 `--trim`／`--max-dim` 與邊緣 RGB 擴散防黑邊（除非明確傳 `--force`）。
-     - **保留內部同色區域**：若主體內部有故意保留的洋紅或綠色區塊，可加上 `--border-only` 改採外緣連通去背，只移除外圍幕布。
-     - **三色全撞（同時含白、紫紅、綠）**：優先改採滿版融合底圖（非去背疊加），或依 `inspect` 的 `recommended_chroma_bg` 選碰撞比例最低者搭配 `--border-only`。
-     - **對側角落水平鏡像（`--flip-x`）**：當去背元件視線朝外或需改放至對側角落（且漫射光影自然）時，加上 `--flip-x` 即可一鍵水平鏡像輸出，讓主體視線朝向畫面中央標題。
-5. **Copy Pocket 像素級對比度與最後一行防撞檢測（`cutout_png.py check-region`）**：
-   - 取材自 `demolab/nano-banana-parallax` 的像素級對比檢驗：凡在 Nano Banana 生成底圖上直接疊放文字框，必先以 `check-region` 驗證該文字框座標（預設 `--canvas 720,405` 直接對應 `gslides` 的 `x,y,width,height`）：
-     ```bash
-     python3 <skill_dir>/scripts/cutout_png.py check-region \
-       --image /tmp/workspace_visual_assets/cover_plate.png \
-       --fg "#202124" --rect "44,106,428,186" --canvas "720,405" \
-       --font-size 15 --strict
-     ```
-   - 同時把關 5 項指標：① 整體中位數對比達標（正文 `>= 4.5:1`、大字 `>= 3.0:1`）、② `p15` 最差尾端對比、③ `2×3` 空間子格局部最低值、④ **底部 30% 最後一行 `last_line_p20_ratio`**（專抓地平線或暗影切過最後一行字）、⑤ 背景亮度標準差 `bg_luma_std <= 0.20`（專抓背景太花太碎）。若未通過，立即重繪更純淨的 Copy Pocket、微調文字框座標或加上柔和半透明／實心襯底。
-6. **Nano Banana 常見視覺瑕疵排障速查表**：
+   - **備援特殊情境**：已透明 PNG 誤送進 `remove-bg --bg-color auto` 時會自動跳過去背並保留原 Alpha；若主體內部有故意保留的洋紅／綠區塊加 `--border-only`；對側角落擺放可加 `--flip-x`。
+
+### 3E. Nano Banana 3 常見視覺瑕疵排障速查表
 
 | 常見視覺瑕疵 | 根本成因 | 精準修正處方 |
 | :--- | :--- | :--- |
+| **子代理說「生成了白底圖」差點重複去背** | 預覽介面將透明像素以白底顯示，造成視覺誤判 | 一律以 `cutout_png.py inspect` 核對 `has_alpha` 與 `border_transparent_pct`；確認 `> 50%` 即直接走 `clean-rgba` |
+| **原生透明物件置入簡報後顯得特別小** | 原生 RGBA 畫布四周有 60–85% 空白透明邊距未裁切 | 獨立物件務必執行 `clean-rgba --trim --pad 4`，再依裁切後真實 `aspect_ratio` 換算寬高置入 |
+| **全幅景深邊框對位跑偏或變形** | 對全幅 `16:9` 邊框圖誤加 `--trim` 破壞原畫布座標 | 全幅邊框／透窗框跑 `clean-rgba` 時**不可加 `--trim`**，直接以 `0, 0, 720, 405` 滿版疊放 |
 | **前景像浮空貼紙（Floating Sticker）** | 前景與底圖仰角、光源方向不一致，或縮小懸浮於半空 | Prompt 鎖定底圖同仰角與同側主光；改採貼底／貼邊錨定（`x = 720` 或 `y = 405`）或放進專屬舞台色塊 |
 | **文字最後一行難以閱讀** | 底圖地平線、漸層暗部或角落道具延伸進文字框下緣 | 執行 `cutout_png.py check-region` 定位碰撞；重繪底圖拉高純淨 Copy Pocket 至頁底，或上移文字框 |
-| **畫面擁擠像廉價拼貼** | 單張底圖同時塞入多個地標／物件，又疊加多個去背圖 | 每頁最多 **1 個**主視覺焦點；底圖退居純淨質感與單一遠景，把戲劇張力留給唯一去背前景 |
-| **去背邊緣殘留洋紅／綠邊或黑暈** | 幕布色與主體撞色，或外部縮放未做邊緣 RGB 擴散 | 先跑 `cutout_png.py inspect` 選 `recommended_chroma_bg`，並一律經 `cutout_png.py remove-bg`（內建 3px RGB 邊緣擴散＋限域除溢色）處理 |
+| **實色底備援去背殘留洋紅／綠邊或黑暈** | 幕布色與主體撞色，或外部縮放未做邊緣 RGB 擴散 | 先跑 `inspect` 選 `recommended_chroma_bg`，並一律經 `cutout_png.py remove-bg`（內建 3px RGB 邊緣擴散＋限域除溢色）處理 |
 
-7. **純向量 SVG 線性圖示統一管線（`svg_icons.py`）**：
+### 3F. 純向量 SVG 線性圖示統一管線（`svg_icons.py`）
    - 內建 **52 款**教學、工程與商務線性圖示 preset（含 `camera`、`swarm`、`terminal`、`question`、`chart`、`calendar`、`clock`、`mail`、`warning`、`info`、`table`、`pencil`、`folder`、`upload`、`download`、`link`、`settings` 等）＋ **6 組常用別名**（`sheets→sheet`、`video→film`、`qrcode→qr`、`lightbulb→bulb`、`docs→doc`、`gear→harness`）。
    - 採 4× 超採樣＋`BOX` 下採樣與邊緣色透明底，**徹底消除 Lanczos 振鈴與深色光暈**；深色頁面請加上 `--badge-border "#5F6368" --badge-border-width 1.0` 維持徽章辨識度。
    - **單張產出指令（`render` 子命令）**：

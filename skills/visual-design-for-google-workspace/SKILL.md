@@ -1,12 +1,12 @@
 ---
 name: visual-design-for-google-workspace
 description: >-
-  體系級 Google Workspace 視覺設計與內容轉譯技能（v2.3），深度整合 Gemini DemoLab 三大核心能力：（1）平行子代理一級來源調查與三載體內容蒸餾漏斗、（2）開屏格式適配與跨頁反單調排版工藝、（3）Nano Banana 視線導向生圖、多層景深／貼邊出血對位、本機零黑邊去背（含水平鏡像）與 Copy Pocket 像素級對比度檢測（check-region），搭配 52 款純向量 SVG 線性圖示、WCAG 2.1 AA 三層色票驗證，以及 Google Slides、Google Docs、Google Sheets 三端原生製作與全頁 PDF/PNG 視覺 QA。當使用者需要調查歸納主題並設計或美化 Google Slides 簡報、Google Docs 講義／企劃書／報告、Google Sheets 表格／儀表板，或跨三端產出風格一致的 Google Workspace 視覺套件時觸發。
+  體系級 Google Workspace 視覺設計與內容轉譯技能（v2.4），深度整合 Gemini DemoLab 一級來源平行調查與三載體內容蒸餾、開屏格式適配與跨頁反單調排版、Nano Banana 3 原生 4 通道 RGBA 透明直出與四大資產（素材圖／配圖／背景圖／邊框）完整生成管線（搭配 clean-rgba、Copy Pocket 像素對比檢測 check-region 與實色底 remove-bg 降級備援）、52 款純向量 SVG 線性圖示、WCAG 2.1 AA 三層色票驗證，以及 Google Slides、Google Docs、Google Sheets 三端原生製作與全頁 PDF/PNG 視覺 QA。當使用者需要調查歸納主題並設計或美化 Google Slides 簡報、Google Docs 講義／企劃書／報告、Google Sheets 表格／儀表板，或跨三端產出風格一致的 Google Workspace 視覺套件時觸發。
 ---
 
-# Visual Design for Google Workspace（體系級視覺設計技能 v2.3）
+# Visual Design for Google Workspace（體系級視覺設計技能 v2.4）
 
-本技能將 **Gemini DemoLab 內容調查蒸餾與去樣板美學**、**Nano Banana 視線導向生圖與像素級 Copy Pocket 對比檢測**、**52 款純向量 SVG 線性圖示庫**、**WCAG 2.1 AA 色票驗證**，與 **Google Workspace 三大工具（`gslides` / `gdocs` / `gsheets`）** 整合為單一設計體系。無論產出簡報、文件或試算表儀表板，皆遵循同一套證據蒸餾紀律、視覺語言、嚴格人工確認閘門、既有檔案安全治理與 PDF／PNG 全頁視覺 QA。
+本技能將 **Gemini DemoLab 內容調查蒸餾與去樣板美學**、**Nano Banana 3 原生透明 RGBA 直出與四大資產（素材圖／配圖／背景圖／邊框）生成管線**、**Copy Pocket 像素級對比檢測**、**52 款純向量 SVG 線性圖示庫**、**WCAG 2.1 AA 色票驗證**，與 **Google Workspace 三大工具（`gslides` / `gdocs` / `gsheets`）** 整合為單一設計體系。無論產出簡報、文件或試算表儀表板，皆遵循同一套證據蒸餾紀律、視覺語言、嚴格人工確認閘門、既有檔案安全治理與 PDF／PNG 全頁視覺 QA。
 
 ---
 
@@ -52,10 +52,11 @@ python3 -c "import PIL, numpy; print('OK PIL/NumPy')" && command -v gslides gdoc
 3. **使用者視覺素材盤點與納入**：
    - 動工前主動詢問並盤點使用者現有素材（Logo、產品照、截圖、圖表、品牌參考圖）。
    - 對本機圖檔執行 `scripts/cutout_png.py inspect` 取得尺寸、長寬比、透明比例、無透明汙染主色與 `recommended_chroma_bg`，並以 `read_file` 目視檢視。
-4. **Nano Banana 視線導向生圖、多平面對位、本機去背與像素級對比驗收**：
-   - 一律使用內建 **`image-generator`** subagent（Antigravity Nano Banana）或執行環境內建 **`generate_image`** 工具（**免設外部 `GEMINI_API_KEY`**）產出底圖、文件 Banner 與去背前景。
-   - **2–3 句視線導向 Prompt ＋ Copy Pocket 像素驗收**：不堆砌相機黑話；底圖（`z-scene`）明確要求留白側一路延伸至**最後一行正文與頁尾下方**無地平線或暗影切過，並以 **`cutout_png.py check-region`** 驗證文字框座標通過像素對比與背景平靜度（`bg_luma_std <= 0.20`）。
-   - **透視仰角對位＋色度去背防撞矩陣**：去背前景（`z-near`）鎖定與底圖相同的相機仰角、物理比例與主光方向（消除浮空貼紙感），支援完整置中或貼邊／貼底出血錨定；依防撞矩陣選 `#FF00FF`、`#00FF00` 或 `#FFFFFF`，再以 `cutout_png.py remove-bg`（支援 `--flip-x` 水平鏡像至對側角落）產出零黑邊、零溢色 RGBA PNG。
+4. **Nano Banana 3 原生透明直出與四大資產生成機制（素材圖／配圖／背景圖／邊框）**：
+   - 一律使用內建 **`image-generator`** subagent（Antigravity Nano Banana 3）或執行環境內建 **`generate_image`** 工具（**免設外部 `GEMINI_API_KEY`**；若走官方 `google-genai` API 則帶 `response_format: { background: "transparent" | "opaque", mime_type: "image/png" }`）。
+   - **原生 RGBA 透明直出優先（不再預設使用洋紅去背）**：生成**去背素材圖／物件**與**景深邊框／貼邊飾邊**時，直接於 Prompt 指定 `isolated on a native transparent background, no solid backdrop, no checkerboard, no drop shadow` 直出 4 通道 RGBA 透明 PNG，先以 `cutout_png.py inspect` 核對真實 Alpha 通道（切勿被預覽白底誤導），再跑 **`cutout_png.py clean-rgba`** 除孤立微塵與做 3px RGB 邊緣防黑暈（獨立物件加 `--trim`，全幅 `16:9` 景深邊框**不加 `--trim`**，對側角落可加 `--flip-x`）。
+   - **背景圖與配圖分流（Opaque）＋ Copy Pocket 像素驗收**：**滿版背景底圖（`z-scene`）**保留直達頁底的純淨 Copy Pocket，並以 **`cutout_png.py check-region --strict`** 驗收像素對比與背景平靜度；**內容配圖／Docs `4:1` 橫幅**按實際版面比例生成並鎖定長寬比置入。
+   - **色度去背僅作降級備援（Fallback Only）**：僅當處理使用者提供的實色底 JPG／Logo，或環境未回傳原生 Alpha（`inspect` 顯示 `has_alpha: false`）時，才降級使用 `design-system.md` §3D 色度防撞矩陣與 `cutout_png.py remove-bg`。
 5. **純向量 SVG 線性圖示與抽象流程視覺化**：
    - 涉及抽象概念、步驟流程或系統架構時，優先繪製視覺化流程圖／分層圖取代純文字條列。
    - 透過內建零相依 `scripts/svg_icons.py`（**52 款 preset ＋ 6 組別名**）同步輸出 `.svg` 與 4× 超採樣 `BOX` 下採樣零黑邊 `.png`（深色頁加 `--badge-border`）。
@@ -93,22 +94,23 @@ python3 -c "import PIL, numpy; print('OK PIL/NumPy')" && command -v gslides gdoc
 - **Docs**：開屏模式判準（敘事型 `4:1` Banner＋2 句話摘要 Callout vs 工具型直入標題表）、文件結構樹（分頁／無頁模式、Named Styles 字級與色票表、證據比較表與多 Tab 規劃）。
 - **Sheets**：分頁架構（`Dashboard` ＋ `Data`［含來源與口徑欄］＋ `Calc`）、首屏即時等寬微網格 KPI 卡片指標、跨分頁原生圖表種類與配色、條件格式雙色規則、資料驗證與欄位對齊表。
 
-### 階段 3｜視覺資產產出（Nano Banana ＋ Copy Pocket 像素驗收 ＋ 本機去背 ＋ SVG 圖示）
+### 階段 3｜視覺資產產出（Nano Banana 3 原生透明直出 ＋ Copy Pocket 像素驗收 ＋ SVG 圖示）
 所有中繼處理資產統一存於 `/tmp/workspace_visual_assets/`：
-1. 呼叫 `image-generator`（或 `generate_image`）以 2–3 句視線導向 Prompt 先產出主視覺（封面底圖／文件 Banner），以 `read_file` 目視檢視並對預定文字框座標執行 **Copy Pocket 像素級對比與最後一行防撞驗收**：
+1. **背景底圖與配圖（Opaque）**：呼叫 `image-generator`（或 `generate_image`）以 2–3 句視線導向 Prompt 先產出主視覺（封面底圖／文件橫幅），以 `read_file` 目視檢視並對預定文字框座標執行 **Copy Pocket 像素級對比驗收**：
    ```bash
    python3 <skill_dir>/scripts/cutout_png.py check-region \
-     --image "<底圖實際路徑>" --fg "#202124" --rect "44,106,428,186" --canvas "720,405" --font-size 15
+     --image "<底圖實際路徑>" --fg "#202124" --rect "44,106,428,186" --canvas "720,405" --font-size 15 --strict
    ```
-   驗收通過後，再鎖定相同相機仰角與光源生成其餘去背前景（**注意**：`image-generator` 預設將成品存於目前對話的 Artifact 目錄，後續去背與置入請直接讀取它回傳的實際絕對路徑）。
-2. 本機去背並檢查透明比例與邊緣（若需鏡像翻轉至對側角落使視線朝內，可加 `--flip-x`）：
+   （**注意**：`image-generator` 預設將成品存於目前對話的 Artifact 目錄，後續指令請直接讀取它回傳的實際絕對路徑。）
+2. **原生透明物件與景深邊框（Native RGBA 直出 → `inspect` → `clean-rgba`）**：鎖定與底圖相同的相機仰角與光源，Prompt 指定原生透明背景直出 4 通道 PNG；先用 `inspect` 確認 `has_alpha: true` 與 `border_transparent_pct > 50%`，再執行 `clean-rgba`（獨立物件加 `--trim`，全幅 `16:9` 景深邊框不加 `--trim`，對側角落可加 `--flip-x`）：
    ```bash
-   python3 <skill_dir>/scripts/cutout_png.py remove-bg \
-     --input "/tmp/workspace_visual_assets/raw.png" \
-     --output "/tmp/workspace_visual_assets/cutout.png" \
-     --tolerance 78 --feather 0.8 --trim --max-dim 1400
+   python3 <skill_dir>/scripts/cutout_png.py clean-rgba \
+     --input "<原生透明PNG路徑>" \
+     --output "/tmp/workspace_visual_assets/object_clean.png" \
+     --trim --pad 4 --max-dim 1400 --strict
    ```
-3. 批次產出主題色系 SVG 與零黑邊透明 PNG 圖示：
+   （僅當處理使用者實色底圖檔或 `inspect` 回報無 Alpha 時，才降級改跑 `cutout_png.py remove-bg`。）
+3. **批次產出主題色系 SVG 與零黑邊透明 PNG 圖示**：
    ```bash
    python3 <skill_dir>/scripts/svg_icons.py batch \
      --manifest /tmp/workspace_visual_assets/icons_manifest.json \
